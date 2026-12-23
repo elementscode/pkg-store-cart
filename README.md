@@ -186,7 +186,7 @@ show. `open` is true after an add, which opens the drawer.
 
 `<CartDrawer>` renders the header button, with the bag and the count, at the
 place it is written. The button opens an `@elements/ui` Sheet from the right
-with the lines, the subtotal, the Checkout link and a "View cart" link. The
+with the lines, the subtotal, the Checkout link and a "View bag" link. The
 drawer also opens on a `store-cart:changed` event whose `open` is true, and
 it adds a line for every `store-cart:add` event. The bag is the
 `shopping-bag` icon of `@elements/ui`.

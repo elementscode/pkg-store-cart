@@ -118,7 +118,7 @@ function title(cart: Cart): string {
           block
           disabled={cart.count === 0}
         >Checkout</ButtonLink>
-        <a class="store-cart-drawer-view" href={path}>View cart</a>
+        <a class="store-cart-drawer-view" href={path}>View bag</a>
       </div>
     </SheetFooter>
   </Sheet>
