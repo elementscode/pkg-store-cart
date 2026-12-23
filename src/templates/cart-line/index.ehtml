@@ -1,4 +1,6 @@
 import "./style.css";
+import { flush } from "@elements/app";
+import { focusElement, focusFirst, tabbables } from "@elements/ui/behaviors";
 import { NumberInput } from "@elements/ui/number-input";
 import { removeFromCart, setCartQuantity } from "../../browser";
 import { changeError, formatMoney, limitNote } from "../../models";
@@ -13,10 +15,19 @@ interface QuantityForm {
   quantity: number | null;
 }
 
-/** Whether a change of the line is being saved, and what the server refused. */
+/**
+ * What the server refused. A change of the line has no saving state: the
+ * line stays as it is until the answer replaces it.
+ */
 interface LineState {
-  busy: boolean;
   error: string;
+}
+
+/** Where a line's "Remove" button is, read before the line is removed. */
+interface Place {
+  list: HTMLElement | null;
+  index: number;
+  around: HTMLElement[];
 }
 
 /*
@@ -39,7 +50,6 @@ function changeQuantity(
     return;
   }
 
-  state.busy = true;
   state.error = "";
 
   try {
@@ -49,23 +59,58 @@ function changeQuantity(
     state.error = changeError(err);
     form.quantity = line.quantity;
   }
-  finally {
-    state.busy = false;
+}
+
+/* The list a "Remove" button is in, its line's position in it, and every element around it. */
+function placeOf(button: HTMLElement): Place {
+  const item = button.closest("li");
+  const list = item?.parentElement ?? null;
+  const around: HTMLElement[] = [];
+
+  for (let each = button.parentElement; each !== null; each = each.parentElement) {
+    around.push(each);
+  }
+
+  return { list, index: list && item ? Array.from(list.children).indexOf(item) : 0, around };
+}
+
+/*
+ * Moves focus after a removal took the pressed button out of the page: to
+ * "Remove" of the line now in its place, or of the last line. With no line
+ * left, to the first control of what replaced the list.
+ */
+function focusAfterRemove(button: HTMLElement, place: Place): void {
+  if (button.isConnected) {
+    return;
+  }
+
+  if (place.list?.isConnected) {
+    const buttons = place.list.querySelectorAll<HTMLElement>(".store-cart-line-remove");
+
+    focusElement(buttons[Math.min(place.index, buttons.length - 1)]);
+
+    return;
+  }
+
+  const still = place.around.find((each) => each.isConnected && each !== document.body);
+
+  if (still) {
+    focusFirst(tabbables(still));
   }
 }
 
-function remove(line: Line, state: LineState): void {
-  state.busy = true;
+function remove(line: Line, state: LineState, button: HTMLElement): void {
+  const place = placeOf(button);
+
   state.error = "";
 
   try {
     removeFromCart(line.variantId);
+    flush();
+    focusAfterRemove(button, place);
   }
   catch (err) {
     state.error = changeError(err);
-  }
-  finally {
-    state.busy = false;
   }
 }
 
@@ -107,9 +152,9 @@ function removeLabel(line: Line): string {
   currency: string = "USD",
   size: "sm" | "md" = "md",
   private form: QuantityForm = { quantity: line.quantity },
-  private state: LineState = { busy: false, error: "" },
+  private state: LineState = { error: "" },
 )>
-  <article class={["store-cart-line", size === "sm" && "is-sm", state.busy && "is-busy"]}>
+  <article class={["store-cart-line", size === "sm" && "is-sm"]}>
     <a class="store-cart-line-photo" href={line.href} tabindex="-1">
       <img
         e:if={line.photoUrl}
@@ -160,7 +205,7 @@ function removeLabel(line: Line): string {
           type="button"
           class="store-cart-line-remove"
           aria-label={removeLabel(line)}
-          onclick={() => remove(line, state)}
+          onclick={(event: Event) => remove(line, state, event.currentTarget as HTMLElement)}
         >Remove</button>
       </div>
     </div>

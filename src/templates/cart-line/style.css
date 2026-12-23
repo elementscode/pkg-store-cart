@@ -75,7 +75,7 @@
     line-height: var(--leading-snug);
   }
 
-  /* The amount keeps its place and its width while a quantity saves. It only dims. */
+  /* The amount keeps its place, its width and its ink while a quantity saves. */
   .store-cart-line-price {
     display: flex;
     flex-direction: column;
@@ -84,15 +84,10 @@
     font-size: var(--text-base);
     font-variant-numeric: tabular-nums;
     line-height: var(--leading-snug);
-    transition: opacity var(--duration-fast) var(--ease-out);
   }
 
   .store-cart-line.is-sm .store-cart-line-price {
     font-size: var(--text-sm);
-  }
-
-  .store-cart-line.is-busy .store-cart-line-price {
-    opacity: var(--opacity-muted);
   }
 
   .store-cart-line-amount {
@@ -149,6 +144,11 @@
     background: none;
     color: var(--ink);
     text-decoration-color: currentColor;
+  }
+
+  .store-cart-line-remove:focus-visible {
+    border-radius: var(--radius-sm);
+    box-shadow: var(--focus-ring);
   }
 
   /*

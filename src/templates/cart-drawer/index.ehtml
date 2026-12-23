@@ -36,6 +36,17 @@ function onAddFailed(state: DrawerState, err: unknown): void {
 }
 
 /*
+ * Closes the drawer before a link in it leaves the page. A browser that
+ * keeps the page for its Back button keeps it as it was left, so the page a
+ * shopper comes back to has no drawer open.
+ */
+function onLinkClick(state: DrawerState, event: Event): void {
+  if ((event.target as Element).closest("a[href]") !== null) {
+    state.open = false;
+  }
+}
+
+/*
  * Keeps the cart in step with every change, and adds a line for every
  * `store-cart:add` event a page sends.
  */
@@ -92,20 +103,24 @@ function title(cart: Cart): string {
     <SheetBody class="store-cart-drawer-body">
       <p class="store-cart-drawer-error" role="alert" e:if={state.error !== ""}>{state.error}</p>
 
-      <ul class="store-cart-drawer-lines" e:if={cart.lines.length > 0}>
+      <ul
+        class="store-cart-drawer-lines"
+        e:if={cart.lines.length > 0}
+        onclick={(event: Event) => onLinkClick(state, event)}
+      >
         <li e:for={line of cart.lines}>
           <CartLine {line} {currency} size="sm" />
         </li>
       </ul>
 
-      <div class="store-cart-drawer-empty" e:else>
+      <div class="store-cart-drawer-empty" e:else onclick={(event: Event) => onLinkClick(state, event)}>
         <p>Your bag is empty.</p>
         <ButtonLink href={shopPath} variant="outline">Continue shopping</ButtonLink>
       </div>
     </SheetBody>
 
     <SheetFooter e:if={cart.lines.length > 0}>
-      <div class="store-cart-drawer-summary">
+      <div class="store-cart-drawer-summary" onclick={(event: Event) => onLinkClick(state, event)}>
         <div class="store-cart-drawer-subtotal">
           <span>Subtotal</span>
           <span>{formatMoney(cart.subtotalCents, currency)}</span>
