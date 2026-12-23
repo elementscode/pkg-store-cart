@@ -8,11 +8,12 @@ import { tokenOf } from "../../tokens";
  * The links the cart page takes from the app: the checkout page, where the
  * Checkout button goes, and the shop, where "Continue shopping" goes. A
  * line's link to its product is the `href` the app's resolveLines hook
- * answered.
+ * answered. Each is null in an app that has no such page: the page then
+ * draws no Checkout button, or no "Continue shopping".
  */
 export interface CartLinks {
-  checkout: string;
-  shop: string;
+  checkout: string | null;
+  shop: string | null;
 }
 
 /** What the cart page shows. */

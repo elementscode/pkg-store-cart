@@ -155,7 +155,7 @@ function removeLabel(line: Line): string {
   private state: LineState = { error: "" },
 )>
   <article class={["store-cart-line", size === "sm" && "is-sm"]}>
-    <a class="store-cart-line-photo" href={line.href} tabindex="-1">
+    <a class="store-cart-line-photo" href={line.href ?? undefined} tabindex="-1">
       <img
         e:if={line.photoUrl}
         src={line.photoUrl ?? ""}
@@ -170,7 +170,7 @@ function removeLabel(line: Line): string {
     <div class="store-cart-line-main">
       <div class="store-cart-line-head">
         <div class="store-cart-line-names">
-          <a class="store-cart-line-title" href={line.href}>{line.title}</a>
+          <a class="store-cart-line-title" href={line.href ?? undefined}>{line.title}</a>
           <p class="store-cart-line-variant" e:if={line.variantTitle !== ""}>{line.variantTitle}</p>
         </div>
 

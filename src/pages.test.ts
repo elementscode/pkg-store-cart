@@ -145,6 +145,67 @@ test("pages", () => {
     hasNot(page, "Subtotal");
   });
 
+  test("a cart page with no checkout link and no shop link draws neither, and keeps its lines", () => {
+    setUp();
+
+    const oven = variant({ href: "/t-item/oven", photoUrl: null });
+    const cart = addLine(null, oven, 1);
+    const data = load(request(`cart=${cart.token}`), RESPONSE);
+    const page = new Cart({ data, links: { checkout: null, shop: null } }).toHtml();
+
+    has(page, "Dutch Oven");
+    has(page, "Subtotal");
+    hasNot(page, "Checkout</");
+    hasNot(page, "Continue shopping");
+    equal(addresses(page), ["/t-item/oven", "/t-item/oven"]);
+
+    const withCheckout = new Cart({ data, links: { checkout: "/t-pay", shop: null } }).toHtml();
+
+    has(withCheckout, "href='/t-pay'");
+    hasNot(withCheckout, "Continue shopping");
+
+    const withShop = new Cart({ data, links: { checkout: null, shop: "/t-shop" } }).toHtml();
+
+    has(withShop, "href='/t-shop'");
+    hasNot(withShop, "Checkout</");
+  });
+
+  test("an empty cart page with no shop link says the bag is empty and has no link", () => {
+    setUp();
+
+    const page = new Cart({
+      data: load(request(""), RESPONSE),
+      links: { checkout: null, shop: null },
+    }).toHtml();
+
+    has(page, "Your bag is empty.");
+    hasNot(page, "Continue shopping");
+    equal(addresses(page), []);
+  });
+
+  test("a line whose href is null shows its title and photo with no link", () => {
+    setUp();
+
+    const cart = addLine(null, variant({ href: null, photoUrl: "/t-img/oven" }), 1);
+    const linked = addLine(null, variant({ href: "/t-item/oven", photoUrl: "/t-img/oven" }), 1);
+    const page = new CartLine({ line: cart.lines[0] }).toHtml();
+
+    has(page, "Dutch Oven");
+    has(page, "src='/t-img/oven'");
+    hasNot(page, "href=");
+    has(new CartLine({ line: linked.lines[0] }).toHtml(), "href='/t-item/oven'");
+  });
+
+  test("the drawer takes null for each of its three links", () => {
+    setUp();
+
+    const cart = filled();
+    const page = new CartDrawer({ cart, links: { cart: null, checkout: null, shop: null } }).toHtml();
+
+    has(page, "Open your bag, 3 items");
+    equal(addresses(page), []);
+  });
+
   test("a line limited by stock says how many are available, and a sold out line says so", () => {
     setUp();
 

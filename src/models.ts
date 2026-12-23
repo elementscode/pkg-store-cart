@@ -38,12 +38,13 @@ export interface LineRow {
 
 /**
  * The links the cart drawer takes from the app: the cart page, the checkout
- * page and the shop.
+ * page and the shop. Each is null in an app that has no such page, and the
+ * drawer then leaves that link out.
  */
 export interface CartDrawerLinks {
-  cart: string;
-  checkout: string;
-  shop: string;
+  cart: string | null;
+  checkout: string | null;
+  shop: string | null;
 }
 
 /**
@@ -59,8 +60,12 @@ export interface ResolvedLine {
   /** The variant's own words, such as "5.5 qt / Moss". Empty for a product with no options. */
   variantTitle: string;
 
-  /** The address of the product's page, which the app's hook builds from its own route. */
-  href: string;
+  /**
+   * The address of the product's page, which the app's hook builds from its
+   * own route. Null in an app with no product page: the line then shows its
+   * photo and title with no link.
+   */
+  href: string | null;
 
   /** The address of the photo, which the app's hook builds from its own photo route, or null. */
   photoUrl: string | null;
