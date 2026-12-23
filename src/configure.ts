@@ -1,0 +1,162 @@
+import { ForbiddenError } from "@elements/app";
+import { ResolvedLine, StoreCartAction } from "./models";
+
+/**
+ * Plain values from the app's config.jsoc, passed as `config.storeCart`.
+ */
+export interface StoreCartOptions {
+  /** The path the app routes the cart page at. */
+  path?: string;
+
+  /** The path of the app's checkout page. The Checkout buttons link to it. */
+  checkoutPath?: string;
+
+  /** The path of the shop. The empty cart links to it. */
+  shopPath?: string;
+
+  /** The name of the cookie the browser keeps a signed-out shopper's cart token in. */
+  cookie?: string;
+
+  /**
+   * The secret that signs a cart's token. Nobody without it can make the
+   * token of another shopper's cart. Keep it in the app's environment.
+   */
+  secret?: string;
+
+  /** The currency every amount is written in. */
+  currency?: string;
+}
+
+/** Functions the app passes to the cart. Each may be async and is waited for. */
+export interface StoreCartHooks {
+  /**
+   * Decides whether the current session may take an action. It is given
+   * the action and throws to refuse. Every page load and every `@rpc`
+   * function calls it first. A store lets a signed-out shopper pass
+   * `StoreCartAction.Shop`. With no `authorize` passed, they refuse.
+   */
+  authorize?: (action: StoreCartAction) => unknown;
+
+  /**
+   * Says what each variant is now: its title, photo, price and how many can
+   * be bought. The cart stores only variant ids and quantities and calls
+   * this each time it is read. A variant left out of the answer is no
+   * longer sold, and its line is dropped.
+   */
+  resolveLines?: (variantIds: string[]) => ResolvedLine[] | Promise<ResolvedLine[]>;
+
+  /**
+   * The id of the signed-in user, or null for a signed-out shopper. The
+   * `@rpc` functions and the page call it, so a user's id never comes from
+   * the browser.
+   */
+  currentUserId?: () => string | null | Promise<string | null>;
+}
+
+const DEFAULTS: Required<StoreCartOptions> = {
+  path: "/cart",
+  checkoutPath: "/checkout",
+  shopPath: "/",
+  cookie: "cart",
+  secret: "",
+  currency: "USD",
+};
+
+let options: Required<StoreCartOptions> = DEFAULTS;
+
+let hooks: StoreCartHooks = {};
+
+/**
+ * Sets the options and hooks. Call it in the app's setup/packages.ts, which
+ * the web server, the job worker and tests all run.
+ *
+ * @server
+ */
+export function configure(opts?: StoreCartOptions, fns?: StoreCartHooks): void {
+  options = { ...DEFAULTS, ...opts };
+  hooks = { ...fns };
+}
+
+/** @server */
+export function storeCartOptions(): Required<StoreCartOptions> {
+  return options;
+}
+
+/**
+ * The secret that signs cart tokens. It throws while the app has passed
+ * none, so a token is never signed with an empty secret.
+ *
+ * @server
+ */
+export function tokenSecret(): string {
+  if (options.secret === "") {
+    throw new Error("@elements/store-cart: pass a secret option to storeCart.configure() to sign cart tokens.");
+  }
+
+  return options.secret;
+}
+
+/**
+ * Returns the value of a hook that may be async. A hook the app passes can
+ * query the database, and the build then makes it async. The build awaits
+ * this call, so the functions that call hooks are written like the rest of
+ * the package, without `await`.
+ *
+ * @redirect to=settleAsync
+ */
+export function settle<T>(value: T | Promise<T>): T {
+  return value as T;
+}
+
+export async function settleAsync<T>(value: T | Promise<T>): Promise<T> {
+  return await value;
+}
+
+/**
+ * Throws unless the app's `authorize` hook allows the current session to
+ * take the action. The hook's answer is waited for, so a hook that reads
+ * the user's roles from the database refuses before anything is loaded or
+ * written.
+ *
+ * @server
+ */
+export function authorize(action: StoreCartAction): void {
+  if (!hooks.authorize) {
+    throw new ForbiddenError(
+      "@elements/store-cart: pass an authorize function to storeCart.configure() to allow access.",
+    );
+  }
+
+  settle(hooks.authorize(action));
+}
+
+/**
+ * What the app says each variant is now, from its `resolveLines` hook.
+ *
+ * @server
+ */
+export function resolveLines(variantIds: string[]): ResolvedLine[] {
+  if (variantIds.length === 0) {
+    return [];
+  }
+
+  if (!hooks.resolveLines) {
+    throw new Error("@elements/store-cart: pass a resolveLines function to storeCart.configure().");
+  }
+
+  return settle(hooks.resolveLines(variantIds));
+}
+
+/**
+ * The id of the signed-in user from the app's `currentUserId` hook, or null
+ * for a signed-out shopper and when the app passed no hook.
+ *
+ * @server
+ */
+export function currentUserId(): string | null {
+  if (!hooks.currentUserId) {
+    return null;
+  }
+
+  return settle(hooks.currentUserId());
+}
