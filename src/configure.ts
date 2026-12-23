@@ -101,48 +101,45 @@ export function tokenSecret(): string {
 }
 
 /**
- * Returns the value of a hook that may be async. A hook the app passes can
- * query the database, and the build then makes it async. The build awaits
- * this call, so the functions that call hooks are written like the rest of
- * the package, without `await`.
- *
- * @redirect to=settleAsync
- */
-export function settle<T>(value: T | Promise<T>): T {
-  return value as T;
-}
-
-export async function settleAsync<T>(value: T | Promise<T>): Promise<T> {
-  return await value;
-}
-
-/**
  * Throws ForbiddenError unless the app's `authorize` hook returns true for
  * the action. The hook's answer is waited for, so a hook that reads the
  * user's roles from the database refuses before anything is loaded or
  * written. An error the hook throws, such as an AuthError, is thrown on
- * unchanged.
+ * unchanged. The build sends each call to authorizeAsync and awaits it.
  *
  * @server
+ * @redirect to=authorizeAsync
  */
 export function authorize(action: StoreCartAction): void {
+  throw new Error("@elements/store-cart: authorize() is called through authorizeAsync().");
+}
+
+/** @server */
+export async function authorizeAsync(action: StoreCartAction): Promise<void> {
   if (!hooks.authorize) {
     throw new ForbiddenError(
       "@elements/store-cart: pass an authorize function to storeCart.configure() to allow access.",
     );
   }
 
-  if (settle(hooks.authorize(action)) !== true) {
+  if ((await hooks.authorize(action)) !== true) {
     throw new ForbiddenError();
   }
 }
 
 /**
- * What the app says each variant is now, from its `resolveLines` hook.
+ * What the app says each variant is now, from its `resolveLines` hook. The
+ * build sends each call to resolveLinesAsync and awaits it.
  *
  * @server
+ * @redirect to=resolveLinesAsync
  */
 export function resolveLines(variantIds: string[]): ResolvedLine[] {
+  throw new Error("@elements/store-cart: resolveLines() is called through resolveLinesAsync().");
+}
+
+/** @server */
+export async function resolveLinesAsync(variantIds: string[]): Promise<ResolvedLine[]> {
   if (variantIds.length === 0) {
     return [];
   }
@@ -151,19 +148,26 @@ export function resolveLines(variantIds: string[]): ResolvedLine[] {
     throw new Error("@elements/store-cart: pass a resolveLines function to storeCart.configure().");
   }
 
-  return settle(hooks.resolveLines(variantIds));
+  return await hooks.resolveLines(variantIds);
 }
 
 /**
  * The id of the signed-in user from the app's `currentUserId` hook, or null
- * for a signed-out shopper and when the app passed no hook.
+ * for a signed-out shopper and when the app passed no hook. The build sends
+ * each call to currentUserIdAsync and awaits it.
  *
  * @server
+ * @redirect to=currentUserIdAsync
  */
 export function currentUserId(): string | null {
+  throw new Error("@elements/store-cart: currentUserId() is called through currentUserIdAsync().");
+}
+
+/** @server */
+export async function currentUserIdAsync(): Promise<string | null> {
   if (!hooks.currentUserId) {
     return null;
   }
 
-  return settle(hooks.currentUserId());
+  return await hooks.currentUserId();
 }

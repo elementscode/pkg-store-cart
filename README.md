@@ -69,7 +69,11 @@ Options, from the app's `config.jsoc`:
 | `secret` | `string` | `""` | The secret that signs the token. Signing throws while it is empty. |
 | `currency` | `string` | `"USD"` | The currency the cart page writes amounts in. |
 
-Hooks. Each may return a promise, and the package waits for it:
+Hooks. Each may return a promise, and the package waits for it. The package
+calls each hook in one function, and that function is an `Async` function
+behind a `@redirect` build tag: `authorize` runs `authorizeAsync`,
+`resolveLines` runs `resolveLinesAsync` and `currentUserId` runs
+`currentUserIdAsync`. The build awaits every call, up to the route.
 
 | Hook | Type | What it does |
 |---|---|---|
