@@ -5,15 +5,6 @@ import { ResolvedLine, StoreCartAction } from "./models";
  * Plain values from the app's config.jsoc, passed as `config.storeCart`.
  */
 export interface StoreCartOptions {
-  /** The path the app routes the cart page at. */
-  path?: string;
-
-  /** The path of the app's checkout page. The Checkout buttons link to it. */
-  checkoutPath?: string;
-
-  /** The path of the shop. The empty cart links to it. */
-  shopPath?: string;
-
   /** The name of the cookie the browser keeps a signed-out shopper's cart token in. */
   cookie?: string;
 
@@ -42,7 +33,9 @@ export interface StoreCartHooks {
   /**
    * Says what each variant is now: its title, photo, price and how many can
    * be bought. The cart stores only variant ids and quantities and calls
-   * this each time it is read. A variant left out of the answer is no
+   * this each time it is read. The hook is the app's code, so `href`, the
+   * address of the product's page, and `photoUrl` are built there from the
+   * app's own routes. A variant left out of the answer is no
    * longer sold, and its line is dropped.
    */
   resolveLines?: (variantIds: string[]) => ResolvedLine[] | Promise<ResolvedLine[]>;
@@ -56,9 +49,6 @@ export interface StoreCartHooks {
 }
 
 const DEFAULTS: Required<StoreCartOptions> = {
-  path: "/cart",
-  checkoutPath: "/checkout",
-  shopPath: "/",
   cookie: "cart",
   secret: "",
   currency: "USD",

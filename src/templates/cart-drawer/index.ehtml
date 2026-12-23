@@ -3,7 +3,7 @@ import { Button, ButtonLink } from "@elements/ui/button";
 import { Icon } from "@elements/ui/icon";
 import { Sheet,SheetBody, SheetFooter } from "@elements/ui/sheet";
 import { watchAdds, watchCart } from "../../browser";
-import { Cart, CartChange, changeError, formatMoney, itemCount } from "../../models";
+import { Cart, CartChange, CartDrawerLinks, changeError, formatMoney, itemCount } from "../../models";
 import { CartCount } from "../cart-count";
 import { CartLine } from "../cart-line";
 
@@ -72,11 +72,15 @@ function title(cart: Cart): string {
   return `Your bag (${cart.count})`;
 }
 
+/**
+ * The bag button of a store's header, with the count on it, and the drawer
+ * it opens: the lines, the subtotal, the Checkout button and a link to the
+ * cart page. links is where the app routes the cart page, the checkout
+ * page and the shop.
+ */
 <CartDrawer (
   cart: Cart,
-  path: string = "/cart",
-  checkoutPath: string = "/checkout",
-  shopPath: string = "/",
+  links: CartDrawerLinks,
   currency: string = "USD",
   private state: DrawerState = { open: false, error: "", stop: () => {} },
 )
@@ -115,7 +119,7 @@ function title(cart: Cart): string {
 
       <div class="store-cart-drawer-empty" e:else onclick={(event: Event) => onLinkClick(state, event)}>
         <p>Your bag is empty.</p>
-        <ButtonLink href={shopPath} variant="outline">Continue shopping</ButtonLink>
+        <ButtonLink href={links.shop} variant="outline">Continue shopping</ButtonLink>
       </div>
     </SheetBody>
 
@@ -127,13 +131,13 @@ function title(cart: Cart): string {
         </div>
         <p class="store-cart-drawer-terms">Shipping and taxes are calculated at checkout.</p>
         <ButtonLink
-          href={checkoutPath}
+          href={links.checkout}
           variant="primary"
           size="lg"
           block
           disabled={cart.count === 0}
         >Checkout</ButtonLink>
-        <a class="store-cart-drawer-view" href={path}>View bag</a>
+        <a class="store-cart-drawer-view" href={links.cart}>View bag</a>
       </div>
     </SheetFooter>
   </Sheet>

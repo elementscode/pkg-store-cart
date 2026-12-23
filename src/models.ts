@@ -37,6 +37,16 @@ export interface LineRow {
 }
 
 /**
+ * The links the cart drawer takes from the app: the cart page, the checkout
+ * page and the shop.
+ */
+export interface CartDrawerLinks {
+  cart: string;
+  checkout: string;
+  shop: string;
+}
+
+/**
  * What the app says about one variant when a cart is read: the app's
  * resolveLines hook returns one for each variant it still sells.
  */
@@ -49,8 +59,10 @@ export interface ResolvedLine {
   /** The variant's own words, such as "5.5 qt / Moss". Empty for a product with no options. */
   variantTitle: string;
 
-  /** The address of the product's page. */
+  /** The address of the product's page, which the app's hook builds from its own route. */
   href: string;
+
+  /** The address of the photo, which the app's hook builds from its own photo route, or null. */
   photoUrl: string | null;
   photoWidth: number | null;
   photoHeight: number | null;

@@ -1,5 +1,5 @@
 import "./style.css";
-import type { CartData } from "./index";
+import type { CartData, CartLinks } from "./index";
 import { ButtonLink } from "@elements/ui/button";
 import { watchCart } from "../../browser";
 import { formatMoney, itemCount } from "../../models";
@@ -14,8 +14,15 @@ function start(data: CartData, state: PageState): void {
   state.stop = watchCart(data.cart);
 }
 
+/**
+ * The cart page: each line with its quantity and its amount, the subtotal
+ * and the Checkout button, or a line that says the bag is empty. data is
+ * what load() returns, and links is where the app routes the checkout page
+ * and the shop.
+ */
 <Cart (
   data: CartData,
+  links: CartLinks,
   private state: PageState = { stop: () => {} },
 )
   oninit={() => start(data, state)}
@@ -42,20 +49,20 @@ function start(data: CartData, state: PageState): void {
         </div>
         <p class="store-cart-page-terms">Shipping and taxes are calculated at checkout.</p>
         <ButtonLink
-          href={data.checkoutPath}
+          href={links.checkout}
           variant="primary"
           size="lg"
           block
           disabled={data.cart.count === 0}
         >Checkout</ButtonLink>
-        <a class="store-cart-page-continue" href={data.shopPath}>Continue shopping</a>
+        <a class="store-cart-page-continue" href={links.shop}>Continue shopping</a>
       </aside>
     </div>
 
     <div class="store-cart-page-empty" e:else>
       <h2>Your bag is empty.</h2>
       <p>Items you add to your bag are kept here for 30 days.</p>
-      <ButtonLink href={data.shopPath} variant="primary" size="lg">Continue shopping</ButtonLink>
+      <ButtonLink href={links.shop} variant="primary" size="lg">Continue shopping</ButtonLink>
     </div>
   </section>
 </Cart>

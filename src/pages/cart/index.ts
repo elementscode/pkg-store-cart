@@ -4,18 +4,20 @@ import { Cart, StoreCartAction } from "../../models";
 import { readCart } from "../../services";
 import { tokenOf } from "../../tokens";
 
+/**
+ * The links the cart page takes from the app: the checkout page, where the
+ * Checkout button goes, and the shop, where "Continue shopping" goes. A
+ * line's link to its product is the `href` the app's resolveLines hook
+ * answered.
+ */
+export interface CartLinks {
+  checkout: string;
+  shop: string;
+}
+
 /** What the cart page shows. */
 export interface CartData {
   title: string;
-
-  /** Where the app routes this page. */
-  path: string;
-
-  /** Where the Checkout button goes. */
-  checkoutPath: string;
-
-  /** Where "Continue shopping" goes. */
-  shopPath: string;
   currency: string;
   cart: Cart;
 }
@@ -35,9 +37,6 @@ export default function load(req: Request, res: Response): CartData {
 
   return {
     title: "Your bag",
-    path: options.path,
-    checkoutPath: options.checkoutPath,
-    shopPath: options.shopPath,
     currency: options.currency,
     cart: readCart(tokenOf(req), currentUserId()),
   };

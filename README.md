@@ -25,9 +25,6 @@ schema.
 
 ```jsoc config.jsoc
 storeCart: {
-  path: "/cart",
-  checkoutPath: "/checkout",
-  shopPath: "/",
   cookie: "cart",
   secret: env("CART_SECRET", "store-development-cart-secret"),
   currency: "USD",
@@ -112,8 +109,9 @@ import cart from "#app/pages/cart";
 app.route("/cart", cart);
 ```
 
-The wrapper page calls the package's `load` and puts the package's template
-in the app's layout:
+The app's `index.ts` decides the path. The wrapper page calls the package's
+`load`, puts the package's template in the app's layout and gives the
+template its `links`: the checkout page and the shop.
 
 ```ts app/pages/cart/index.ts
 import { Request, Response } from "@elements/app";
@@ -149,7 +147,7 @@ import { PublicLayout } from "#app/shared/templates/public-layout";
   <body>
     <PublicLayout {frame}>
       <div class="page-shell shop-page">
-        <Cart {data} />
+        <Cart {data} links={{ checkout: "/checkout", shop: "/collections/all" }} />
       </div>
     </PublicLayout>
   </body>
@@ -199,8 +197,18 @@ for the account link of the header. The drawer is one line of the layout:
 ```ehtml app/shared/templates/public-layout/index.ehtml
 import { CartDrawer } from "@elements/store-cart/templates/cart-drawer";
 
-<CartDrawer cart={frame.cart} path="/cart" checkoutPath="/checkout" shopPath="/collections/all" />
+<CartDrawer
+  cart={frame.cart}
+  links={{
+    cart: "/cart",
+    checkout: "/checkout",
+    shop: "/collections/all",
+  }}
+/>
 ```
+
+`links` is required on the page and on the drawer, so an app that leaves a
+link out does not compile.
 
 ### Hooks
 
@@ -213,16 +221,29 @@ import * as auth from "@elements/auth";
 import * as storeCart from "@elements/store-cart";
 import type { ResolvedLine } from "@elements/store-cart/models";
 import * as storeCatalog from "@elements/store-catalog";
+import type { VariantSummary } from "@elements/store-catalog/models";
 import * as storeInventory from "@elements/store-inventory";
 import type { OrderLineInput } from "@elements/store-orders/models";
-import config from "#config";
+import { photo, product } from "#app/shared/links";
 ```
 
 **`@elements/store-catalog` and `@elements/store-inventory`, through
 `resolveLines`.** The catalog knows each variant's title, price and photo,
-and the inventory knows how many can be bought:
+and the inventory knows how many can be bought. The hook is the app's code,
+so it writes the address of the product's page and of the photo with the
+two functions of the app's `app/shared/links.ts`, which hold the paths the
+app's `index.ts` routes:
 
 ```ts app/shared/wiring.ts
+/* The address of a variant's photo, or null for a variant with none. */
+function photoUrlOf(variant: VariantSummary): string | null {
+  if (variant.photoId === null || variant.photoVersion === null) {
+    return null;
+  }
+
+  return photo(variant.photoId, variant.photoVersion);
+}
+
 export function resolveLines(variantIds: string[]): ResolvedLine[] {
   const variants = storeCatalog.variantsById(variantIds).filter((variant) => variant.active);
   const available = storeInventory.available(variants.map((variant) => variant.variantId));
@@ -232,8 +253,8 @@ export function resolveLines(variantIds: string[]): ResolvedLine[] {
       variantId: variant.variantId,
       title: variant.productTitle,
       variantTitle: variant.variantTitle,
-      href: `${config.storeCatalog.shopPath}/products/${variant.handle}`,
-      photoUrl: variant.photoUrl,
+      href: product(variant.handle),
+      photoUrl: photoUrlOf(variant),
       photoWidth: variant.photoWidth,
       photoHeight: variant.photoHeight,
       photoAlt: variant.photoAlt ?? variant.productTitle,
@@ -401,9 +422,6 @@ options come from the app's `config.jsoc`:
 
 | Option | Type | Default | What it sets |
 |---|---|---|---|
-| `path` | `string` | `"/cart"` | Where the app routes the cart page. |
-| `checkoutPath` | `string` | `"/checkout"` | Where the Checkout buttons go. |
-| `shopPath` | `string` | `"/"` | Where "Continue shopping" goes. |
 | `cookie` | `string` | `"cart"` | The name of the cookie that holds the token. |
 | `secret` | `string` | `""` | The secret that signs the token. Signing throws while it is empty. |
 | `currency` | `string` | `"USD"` | The currency the cart page writes amounts in. |
@@ -470,11 +488,25 @@ All carry the `@server` build tag and are exported from `@elements/store-cart`.
 
 ## Pages
 
-| Folder | Tag | Data type | Route | What `load` reads |
-|---|---|---|---|---|
-| `pages/cart` | `<Cart>` | `CartData` | the `path` option | The `Cookie` header and `currentUserId()`. Asks `authorize` for `Shop`. |
+| Folder | Tag | Data type | Links type | Route | What `load` reads |
+|---|---|---|---|---|---|
+| `pages/cart` | `<Cart>` | `CartData` | `CartLinks` | `/cart` in the store scaffold | The `Cookie` header and `currentUserId()`. Asks `authorize` for `Shop`. |
 
-The wrapper page is under "Integration".
+The template takes two required attributes: `data`, which is what `load`
+returns, and `links`, which the app's wrapper page writes. `CartLinks` is
+exported from `@elements/store-cart/pages/cart`:
+
+```ts
+interface CartLinks {
+  checkout: string;
+  shop: string;
+}
+```
+
+The Checkout button goes to `links.checkout` and "Continue shopping" goes to
+`links.shop`. A line's photo and title link to the `href` that the app's
+`resolveLines` hook answered for the line's variant. The page writes no
+other address. The wrapper page is under "Integration".
 
 ## Events
 
@@ -531,13 +563,19 @@ show. `open` is true after an add, which opens the drawer.
 
 | Import | Tag | Attributes |
 |---|---|---|
-| `@elements/store-cart/templates/cart-drawer` | `<CartDrawer>` | `cart: Cart`, `path = "/cart"`, `checkoutPath = "/checkout"`, `shopPath = "/"`, `currency = "USD"` |
+| `@elements/store-cart/templates/cart-drawer` | `<CartDrawer>` | `cart: Cart`, `links: CartDrawerLinks`, `currency = "USD"` |
 | `@elements/store-cart/templates/cart-line` | `<CartLine>` | `line: CartLine`, `currency = "USD"`, `size: "sm" \| "md" = "md"` |
 | `@elements/store-cart/templates/cart-count` | `<CartCount>` | `cart: Cart` |
 
 `<CartDrawer>` renders the header button, with the bag and the count, at the
 place it is written. The button opens an `@elements/ui` Sheet from the right
-with the lines, the subtotal, the Checkout link and a "View bag" link. The
+with the lines, the subtotal, the Checkout link and a "View bag" link.
+`links` is required. `CartDrawerLinks`, exported from
+`@elements/store-cart/models`, is `{ cart: string; checkout: string; shop:
+string }`: "View bag" goes to `links.cart`, Checkout to `links.checkout`, and
+the "Continue shopping" button of an empty bag to `links.shop`. `<CartLine>`
+links to `line.href` and shows `line.photoUrl`, and `<CartCount>` links
+nowhere. The
 drawer also opens on a `store-cart:changed` event whose `open` is true, and
 it adds a line for every `store-cart:add` event. The bag is the
 `shopping-bag` icon of `@elements/ui`. "Integration" shows the drawer in an
