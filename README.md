@@ -9,8 +9,8 @@ now. The package imports no other catalog package.
 
 ## Integration
 
-Each example below is copied from the store reference app, which builds with
-this package. Names that start with `#app/` are that app's own files.
+Each example below is copied from the store scaffold, which builds with
+this package. Names that start with `#app/` are that scaffold's own files.
 
 ### Install
 
@@ -21,7 +21,7 @@ elements install @elements/store-cart
 The build applies the package's migration, which creates the `storeCart`
 schema.
 
-### Config
+### Config Keys
 
 ```jsoc config.jsoc
 storeCart: {
@@ -58,7 +58,7 @@ storeCart.configure(config.storeCart, {
 });
 ```
 
-The `authorize` hook returns `true` to allow an action. The store app keeps
+The `authorize` hook returns `true` to allow an action. The store scaffold keeps
 one row for each action, and `Shop` is open to a signed-out shopper:
 
 ```ts app/shared/store-guard.ts
@@ -202,9 +202,9 @@ import { CartDrawer } from "@elements/store-cart/templates/cart-drawer";
 <CartDrawer cart={frame.cart} path="/cart" checkoutPath="/checkout" shopPath="/collections/all" />
 ```
 
-### Connections
+### Hooks
 
-The functions below are in the store app's `app/shared/wiring.ts`, which
+The functions below are in the store scaffold's `app/shared/wiring.ts`, which
 imports each package under its name:
 
 ```ts app/shared/wiring.ts
@@ -248,7 +248,7 @@ export function resolveLines(variantIds: string[]): ResolvedLine[] {
 ```
 
 **`@elements/store-catalog`, through the add button's event.** The catalog's
-product page dispatches `store-catalog:add`. The store app's product wrapper
+product page dispatches `store-catalog:add`. The store scaffold's product wrapper
 listens with `onstore-catalog:add={onAdd}` on the element around
 `<Product>` and sends the event's detail on as `store-cart:add`, which the
 drawer hears:
@@ -306,7 +306,7 @@ export function cartLinesOfToken(token: string | null): OrderLineInput[] {
 ```
 
 A paid order marks its cart ordered, so the shopper's next add starts a new
-cart. The store app does this in the wrapper of the orders package's
+cart. The store scaffold does this in the wrapper of the orders package's
 confirmation page, where the shopper lands after paying:
 
 ```ts app/pages/order/index.ts
