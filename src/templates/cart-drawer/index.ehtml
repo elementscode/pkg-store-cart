@@ -50,6 +50,7 @@ function title(cart: Cart): string {
     open={state.open}
     side="right"
     title={title(cart)}
+    initialFocus=".dialog-close"
     class="store-cart-drawer"
   >
     <Button

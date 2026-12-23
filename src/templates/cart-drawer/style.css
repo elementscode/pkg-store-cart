@@ -9,6 +9,11 @@
     flex: none;
   }
 
+  /* The drawer is the sheet's width on a desktop and the whole screen's on a phone. */
+  .dialog.sheet.store-cart-drawer[data-side="right"] {
+    width: 100%;
+  }
+
   /* The lines scroll between the title and the summary, which stay in place. */
   .store-cart-drawer-body {
     padding-block: 0;
