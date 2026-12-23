@@ -40,7 +40,7 @@
 
   .store-cart-line-head {
     display: flex;
-    align-items: flex-start;
+    align-items: baseline;
     justify-content: space-between;
     gap: var(--space-4);
   }
@@ -111,7 +111,10 @@
     padding-top: var(--space-4);
   }
 
-  /* The stepper is as wide as three figures and its two buttons, at every quantity. */
+  /*
+   * A number input fills the width it is given. The line gives it room for
+   * three figures and its two buttons, at every quantity.
+   */
   .store-cart-line-quantity {
     flex: none;
     width: var(--space-28);
@@ -146,6 +149,11 @@
     text-decoration-color: currentColor;
   }
 
+  /*
+   * What the line has to say: a limit of stock, or a change the server
+   * refused. It sits in the room between the names and the stepper, so the
+   * line of a cart page keeps its height when it appears.
+   */
   .store-cart-line-note {
     margin: var(--space-2) 0 0;
     color: var(--warning-ink);

@@ -35,7 +35,9 @@
     gap: var(--space-10);
   }
 
+  /* The list ends under its last line, however tall the summary beside it is. */
   .store-cart-page-lines {
+    align-self: start;
     margin: 0;
     padding: 0;
     list-style: none;

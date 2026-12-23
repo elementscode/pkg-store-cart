@@ -137,6 +137,12 @@ function removeLabel(line: Line): string {
         </div>
       </div>
 
+      <p
+        class={["store-cart-line-note", state.error !== "" && "is-error"]}
+        role="status"
+        e:if={note(line, state) !== ""}
+      >{note(line, state)}</p>
+
       <div class="store-cart-line-foot">
         <NumberInput
           e:if={line.quantity > 0}
@@ -157,12 +163,6 @@ function removeLabel(line: Line): string {
           onclick={() => remove(line, state)}
         >Remove</button>
       </div>
-
-      <p
-        class={["store-cart-line-note", state.error !== "" && "is-error"]}
-        role="status"
-        e:if={note(line, state) !== ""}
-      >{note(line, state)}</p>
     </div>
   </article>
 </CartLine>
