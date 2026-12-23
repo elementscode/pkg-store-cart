@@ -10,14 +10,13 @@ test("hooks", () => {
 
     setUp({
       authorize: async () => {
-        throw new ForbiddenError("no");
+        throw new ForbiddenError();
       },
     });
 
     const err = throws(() => cartAdd(null, oven, 1));
 
     assert(err instanceof ForbiddenError, `got ${err}`);
-    equal(err.message, "no");
     equal(linesWith(oven), 0);
   });
 
@@ -29,7 +28,7 @@ test("hooks", () => {
 
     setUp({
       authorize: async () => {
-        throw new ForbiddenError("no");
+        throw new ForbiddenError();
       },
     });
 

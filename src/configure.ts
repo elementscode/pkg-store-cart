@@ -124,10 +124,14 @@ export async function settleAsync<T>(value: T | Promise<T>): Promise<T> {
  * @server
  */
 export function authorize(action: StoreCartAction): void {
-  if (settle(hooks.authorize?.(action)) !== true) {
+  if (!hooks.authorize) {
     throw new ForbiddenError(
-      "@elements/store-cart: the authorize function passed to storeCart.configure() must return true to allow access.",
+      "@elements/store-cart: pass an authorize function to storeCart.configure() to allow access.",
     );
+  }
+
+  if (settle(hooks.authorize(action)) !== true) {
+    throw new ForbiddenError();
   }
 }
 

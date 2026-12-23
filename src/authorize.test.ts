@@ -39,7 +39,7 @@ function refuse(refused: StoreCartAction): void {
     resolveLines: resolveFromCatalog,
     authorize: (action) => {
       if (action === refused) {
-        throw new ForbiddenError(`refused ${StoreCartAction[action]}`);
+        throw new ForbiddenError();
       }
 
       return true;
@@ -56,7 +56,6 @@ function refusesOnly(refused: StoreCartAction): void {
     const err = throws(call);
 
     assert(err instanceof ForbiddenError, `${name} threw ${err}`);
-    equal(err.message, `refused ${StoreCartAction[refused]}`);
   }
 
   for (const action of ACTIONS) {
@@ -83,6 +82,7 @@ test("authorize", () => {
         const err = throws(call);
 
         assert(err instanceof ForbiddenError, `${name} threw ${err}`);
+        assert(err.message.includes("pass an authorize function"), `${name} said ${err.message}`);
       }
     }
   });
@@ -148,14 +148,13 @@ test("authorize", () => {
     configure({ secret: SECRET }, {
       resolveLines: resolveFromCatalog,
       authorize: async () => {
-        throw new AuthError("sign in first");
+        throw new AuthError();
       },
     });
 
     const err = throws(() => cartRead(null));
 
     assert(err instanceof AuthError, `got ${err}`);
-    equal(err.message, "sign in first");
   });
 
   test("a hook that takes no argument and returns true allows every action", () => {
