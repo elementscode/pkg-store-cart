@@ -26,10 +26,6 @@
         browser: "./src/models.ts",
         default: "./src/models.ts",
       },
-      "./browser": {
-        browser: "./src/browser.ts",
-        default: "./src/browser.ts",
-      },
       "./templates/*": "./src/templates/*/index.ehtml",
       "./pages/*": "./src/pages/*/index.ts",
       "./pages/*/template": "./src/pages/*/template.ehtml",

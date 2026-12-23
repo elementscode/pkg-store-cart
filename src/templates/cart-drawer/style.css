@@ -4,11 +4,6 @@
     gap: var(--space-2);
   }
 
-  .store-cart-bag-icon {
-    display: block;
-    flex: none;
-  }
-
   /* The drawer is the sheet's width on a desktop and the whole screen's on a phone. */
   .dialog.sheet.store-cart-drawer[data-side="right"] {
     width: 100%;
@@ -17,6 +12,15 @@
   /* The lines scroll between the title and the summary, which stay in place. */
   .store-cart-drawer-body {
     padding-block: 0;
+  }
+
+  /* What a refused add said, above the lines. */
+  .store-cart-drawer-error {
+    margin: 0;
+    padding: var(--space-4) 0;
+    border-top: 1px solid var(--rule);
+    color: var(--danger-ink);
+    font-size: var(--text-sm);
   }
 
   .store-cart-drawer-lines {

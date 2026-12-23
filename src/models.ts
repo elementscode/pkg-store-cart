@@ -134,6 +134,34 @@ export interface CartChange {
 /** The name of the window event sent after every change of the cart. */
 export const CART_CHANGED = "store-cart:changed";
 
+/**
+ * What a `store-cart:add` event on window carries in its detail. A page
+ * that has an add button sends one, and the cart drawer adds the line.
+ */
+export interface CartAdd {
+  variantId: string;
+  quantity: number;
+
+  /**
+   * Given the promise of the add. It settles when the line is in the cart
+   * and rejects with the server's error, such as a sold out variant, so the
+   * sender can show "Adding" while it waits and the error when it fails.
+   */
+  waitUntil?(promise: Promise<unknown>): void;
+}
+
+/** The name of the window event a page sends to add a line to the cart. */
+export const CART_ADD = "store-cart:add";
+
+/** What to tell the shopper when a change of the cart failed. */
+export function changeError(err: unknown): string {
+  if (err instanceof Error && err.message !== "") {
+    return err.message;
+  }
+
+  return "The bag could not be changed. Try again.";
+}
+
 /** A cart with nothing in it and no row. */
 export function emptyCart(cookie?: string): Cart {
   return {

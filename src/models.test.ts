@@ -2,6 +2,7 @@ import { test, equal } from "@elements/app";
 import {
   Cart,
   CartLine,
+  changeError,
   cookieValue,
   countOf,
   emptyCart,
@@ -115,6 +116,12 @@ test("models", () => {
     equal(itemCount(0), "0 items");
     equal(itemCount(1), "1 item");
     equal(itemCount(12), "12 items");
+  });
+
+  test("a failed change says the error's own words, or a plain sentence with none", () => {
+    equal(changeError(new Error("This item is sold out.")), "This item is sold out.");
+    equal(changeError(new Error("")), "The bag could not be changed. Try again.");
+    equal(changeError("gone"), "The bag could not be changed. Try again.");
   });
 
   test("cookieValue finds one cookie by its whole name", () => {

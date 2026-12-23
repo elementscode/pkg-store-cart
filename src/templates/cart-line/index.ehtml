@@ -1,7 +1,7 @@
 import "./style.css";
 import { NumberInput } from "@elements/ui/number-input";
 import { removeFromCart, setCartQuantity } from "../../browser";
-import { formatMoney, limitNote } from "../../models";
+import { changeError, formatMoney, limitNote } from "../../models";
 import type { CartLine as Line } from "../../models";
 
 /* The size a photo is given when the app's catalog did not say: a 4:5 box. */
@@ -19,19 +19,16 @@ interface LineState {
   error: string;
 }
 
-function messageOf(err: unknown): string {
-  if (err instanceof Error && err.message !== "") {
-    return err.message;
-  }
-
-  return "The bag could not be changed. Try again.";
-}
-
 /*
  * Saves a quantity the shopper finished typing or stepping to. An emptied
  * field goes back to the line's quantity.
  */
-function changeQuantity(line: Line, form: QuantityForm, state: LineState, value: number | null): void {
+function changeQuantity(
+  line: Line,
+  form: QuantityForm,
+  state: LineState,
+  value: number | null,
+): void {
   if (value === null) {
     form.quantity = line.quantity;
 
@@ -49,7 +46,7 @@ function changeQuantity(line: Line, form: QuantityForm, state: LineState, value:
     setCartQuantity(line.variantId, value);
   }
   catch (err) {
-    state.error = messageOf(err);
+    state.error = changeError(err);
     form.quantity = line.quantity;
   }
   finally {
@@ -65,7 +62,7 @@ function remove(line: Line, state: LineState): void {
     removeFromCart(line.variantId);
   }
   catch (err) {
-    state.error = messageOf(err);
+    state.error = changeError(err);
   }
   finally {
     state.busy = false;
@@ -77,7 +74,11 @@ function compareAmount(line: Line): number {
 }
 
 function isMarkedDown(line: Line): boolean {
-  return line.compareAtCents !== null && line.compareAtCents > line.unitPriceCents && line.quantity > 0;
+  if (line.compareAtCents === null || line.quantity === 0) {
+    return false;
+  }
+
+  return line.compareAtCents > line.unitPriceCents;
 }
 
 function note(line: Line, state: LineState): string {

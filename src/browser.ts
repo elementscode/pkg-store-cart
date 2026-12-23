@@ -1,4 +1,12 @@
-import { CART_CHANGED, Cart, CartChange, cookieValue, mergeCart } from "./models";
+import {
+  CART_ADD,
+  CART_CHANGED,
+  Cart,
+  CartAdd,
+  CartChange,
+  cookieValue,
+  mergeCart,
+} from "./models";
 import { cartAdd, cartCookie, cartRead, cartRemove, cartSetQuantity } from "./rpc";
 
 /* How long the browser keeps the cart token: 30 days, in seconds. */
@@ -68,6 +76,39 @@ export function addToCart(variantId: string, quantity: number): void {
   if (mine === sent) {
     publish(cart, true);
   }
+}
+
+/* The promise of an add, for a sender that waits for it. */
+async function adding(variantId: string, quantity: number): Promise<void> {
+  addToCart(variantId, quantity);
+}
+
+/**
+ * Adds a line for every `store-cart:add` event on window, so a page of
+ * another package can add to the cart without importing this one. The
+ * promise of the add goes to the event's `waitUntil` when it has one, and
+ * the sender then shows the result. With no `waitUntil`, `failed` is called
+ * with the error of an add that was refused. It returns the function that
+ * stops listening.
+ */
+export function watchAdds(failed: (err: unknown) => void): () => void {
+  const listener = (event: Event): void => {
+    const add = (event as CustomEvent<CartAdd>).detail;
+    const done = adding(add.variantId, add.quantity);
+
+    if (add.waitUntil) {
+      add.waitUntil(done);
+      done.catch(() => {});
+
+      return;
+    }
+
+    done.catch(failed);
+  };
+
+  window.addEventListener(CART_ADD, listener);
+
+  return () => window.removeEventListener(CART_ADD, listener);
 }
 
 /**

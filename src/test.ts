@@ -353,7 +353,12 @@ test("cart", () => {
     const oven = variant();
     const createdAt = new Date("2001-03-04T15:00:00Z");
     const orderedAt = new Date("2001-03-04T15:20:00Z");
-    const id = seedCart({ userId: user, createdAt, orderedAt, lines: [{ variantId: oven, quantity: 2 }] });
+    const id = seedCart({
+      userId: user,
+      createdAt,
+      orderedAt,
+      lines: [{ variantId: oven, quantity: 2 }],
+    });
 
     const row = db.query<{ createdAt: Date; status: CartStatus; orderedAt: Date; userId: string }>`
       select
@@ -374,7 +379,62 @@ test("cart", () => {
     const open = seedCart({ createdAt, lines: [{ variantId: oven, quantity: 1 }] });
 
     equal(readCart(signToken(open)).lines[0].quantity, 1);
-    assert(throws(() => seedCart({ createdAt, lines: [{ variantId: oven, quantity: 0 }] })) instanceof ValidationError);
+
+    const bad = throws(() => seedCart({ createdAt, lines: [{ variantId: oven, quantity: 0 }] }));
+
+    assert(bad instanceof ValidationError);
+  });
+
+  test("seedCart writes an abandoned cart: open, made at its own time, never ordered", () => {
+    setUp();
+
+    const oven = variant();
+    const createdAt = new Date("2001-05-06T09:30:00Z");
+    const before = cartFacts("2001-05-06", "2001-05-06")[0] ?? { carts: 0, ordered: 0 };
+    const id = seedCart({ createdAt, lines: [{ variantId: oven, quantity: 3 }] });
+
+    const row = db.query<{ createdAt: Date; status: CartStatus; orderedAt: Date | null }>`
+      select
+        createdAt,
+        status,
+        orderedAt
+      from storeCart.carts
+      where id = ${id}
+    `.firstOrThrow();
+
+    equal(row.createdAt.getTime(), createdAt.getTime());
+    equal(row.status, CartStatus.Open);
+    equal(row.orderedAt, null);
+
+    const facts = cartFacts("2001-05-06", "2001-05-06");
+
+    equal(facts.length, 1);
+    equal(facts[0].carts, before.carts + 1);
+    equal(facts[0].ordered, before.ordered);
+  });
+
+  test("a seed that marks a cart ordered afterwards keeps the cart's own times", () => {
+    setUp();
+
+    const oven = variant();
+    const createdAt = new Date("2001-07-08T10:00:00Z");
+    const orderedAt = new Date("2001-07-08T10:45:00Z");
+    const id = seedCart({ createdAt, lines: [{ variantId: oven, quantity: 1 }] });
+
+    markOrdered(id, orderedAt);
+
+    const row = db.query<{ createdAt: Date; status: CartStatus; orderedAt: Date }>`
+      select
+        createdAt,
+        status,
+        orderedAt
+      from storeCart.carts
+      where id = ${id}
+    `.firstOrThrow();
+
+    equal(row.createdAt.getTime(), createdAt.getTime());
+    equal(row.status, CartStatus.Ordered);
+    equal(row.orderedAt.getTime(), orderedAt.getTime());
   });
 
   test("cartFacts counts the carts made on each day and how many were ordered", () => {

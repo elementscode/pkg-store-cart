@@ -205,19 +205,27 @@ function mergeInto(fromId: string, intoId: string): void {
   const rows = linesOf(intoId);
   const resolved = resolveLines(rows.map((row) => row.variantId));
 
-  for (const row of rows) {
-    const variant = resolved.find((each) => each.variantId === row.variantId);
+  /* One statement limits every line that is above what can be bought now. */
+  const limits = resolved
+    .filter((variant) => variant.available >= 1)
+    .map((variant) => ({ id: variant.variantId, available: variant.available }));
 
-    if (variant && variant.available >= 1 && row.quantity > variant.available) {
-      db.query`
-        update storeCart.lines
-        set quantity = ${variant.available}
-        where
-          cartId = ${intoId}
-          and variantId = ${row.variantId}
-      `;
-    }
+  if (limits.length === 0) {
+    return;
   }
+
+  db.query`
+    update storeCart.lines
+    set quantity = limits.available
+    from jsonb_to_recordset(${JSON.stringify(limits)}::jsonb) as limits (
+      id uuid,
+      available integer
+    )
+    where
+      storeCart.lines.cartId = ${intoId}
+      and storeCart.lines.variantId = limits.id
+      and storeCart.lines.quantity > limits.available
+  `;
 }
 
 /* The user's open cart, made when there is none. */
@@ -365,7 +373,11 @@ export function setQuantity(
  *
  * @server
  */
-export function removeLine(token: string | null, variantId: string, userId: string | null = null): Cart {
+export function removeLine(
+  token: string | null,
+  variantId: string,
+  userId: string | null = null,
+): Cart {
   checkVariantId(variantId);
 
   const cart = openCart(token, userId);

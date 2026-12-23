@@ -121,23 +121,56 @@ All carry the `@server` build tag and are exported from `@elements/store-cart`.
 | `seedCart(input: SeedCart): string` | Writes a cart made at `createdAt` with its lines, ordered at `orderedAt` when given. Returns its id. |
 | `cartOf(req: Request): Cart` | Asks `authorize` for `Shop`, then reads the cart of the request's cookie and of `currentUserId()`. An app's layout calls it for the drawer. |
 
-## Browser Functions
+## Window Events
 
-Imported from `@elements/store-cart/browser`. Each change calls an `@rpc`
-function, writes the token to the cookie and sends the window event
-`store-cart:changed` with `{ cart, open }` in `detail`.
+A page talks to the cart through two events on `window`, so a page of
+another package adds to the cart without importing this one. The package
+exports no browser functions. `<CartDrawer>` listens, so the events work on
+every page whose layout has the drawer.
 
-| Function | What it does |
-|---|---|
-| `addToCart(variantId: string, quantity: number): Promise<void>` | Adds the line and sends the event with `open: true`, which opens the drawer. Throws the server's `ValidationError` for a sold out variant. |
-| `setCartQuantity(variantId: string, quantity: number): Promise<void>` | Sets a line's quantity. Sends `open: false`. |
-| `removeFromCart(variantId: string): Promise<void>` | Removes a line. Sends `open: false`. |
-| `refreshCart(): Promise<void>` | Reads the cart from the server again and sends the event. |
-| `cartToken(): Promise<string \| null>` | The token in the cookie, for an app's own `@rpc` function, such as the checkout's. |
-| `watchCart(cart: Cart, changed?: (change: CartChange) => void): () => void` | Copies each changed cart into `cart` and returns the function that stops listening. |
+| Event | Sent by | `detail` |
+|---|---|---|
+| `store-cart:add` | A page with an add button. | `CartAdd`: `{ variantId: string; quantity: number; waitUntil?(promise: Promise<unknown>): void }` |
+| `store-cart:changed` | The package, after every change of the cart. | `CartChange`: `{ cart: Cart; open: boolean }` |
 
-The functions are written without `async`. The build awaits a call to one
-from a template handler.
+On `store-cart:add` the drawer adds the quantity of the variant to the
+shopper's cart, writes the token to the cookie when the cart is new, and
+opens. When `detail.waitUntil` is given, the drawer passes it the promise of
+the add. The promise resolves when the line is in the cart and rejects with
+the server's error, such as "This item is sold out.", so the sender shows
+"Adding" until it settles and the error when it rejects. With no `waitUntil`
+the drawer opens and shows the error itself.
+
+```ts
+// A product page's add button
+function add(variantId: string, quantity: number, state: { busy: boolean; error: string }): void {
+  const detail = {
+    variantId,
+    quantity,
+    waitUntil(done: Promise<unknown>): void {
+      state.busy = true;
+      state.error = "";
+
+      done
+        .catch((err: Error) => {
+          state.error = err.message;
+        })
+        .finally(() => {
+          state.busy = false;
+        });
+    },
+  };
+
+  window.dispatchEvent(new CustomEvent("store-cart:add", { detail }));
+}
+```
+
+The names and types are in `@elements/store-cart/models`: `CART_ADD`,
+`CartAdd`, `CART_CHANGED`, `CartChange`.
+
+`store-cart:changed` follows every add, quantity change and remove. The
+drawer, the count and the cart page each copy the new cart into the one they
+show. `open` is true after an add, which opens the drawer.
 
 ## Templates
 
@@ -150,7 +183,9 @@ from a template handler.
 `<CartDrawer>` renders the header button, with the bag and the count, at the
 place it is written. The button opens an `@elements/ui` Sheet from the right
 with the lines, the subtotal, the Checkout link and a "View cart" link. The
-drawer also opens on a `store-cart:changed` event whose `open` is true.
+drawer also opens on a `store-cart:changed` event whose `open` is true, and
+it adds a line for every `store-cart:add` event. The bag is the
+`shopping-bag` icon of `@elements/ui`.
 
 ```ts
 // app/shared/shell.ts
@@ -178,7 +213,7 @@ imports both renames the type: `import type { CartLine as Line }`.
 
 | Folder | Tag | Data type | Route | Menu label | Icon | What `load` reads |
 |---|---|---|---|---|---|---|
-| `pages/cart` | `<Cart>` | `CartData` | `/cart` | Bag | none in `@elements/ui`; the drawer draws its own | The `Cookie` header and `currentUserId()`. Asks `authorize` for `Shop`. |
+| `pages/cart` | `<Cart>` | `CartData` | `/cart` | Bag | `shopping-bag` | The `Cookie` header and `currentUserId()`. Asks `authorize` for `Shop`. |
 
 ```ts
 // app/pages/cart/index.ts
@@ -207,7 +242,7 @@ import { Cart } from "@elements/store-cart/pages/cart/template";
 
 ## Wiring the Other Packages
 
-- The product page's add button: `onadd={(variantId, quantity) => addToCart(variantId, quantity)}`.
+- The product page's add button: the app's product page sends `store-cart:add` on `window` with the variant and the quantity. See Window Events.
 - After sign-in: `claimCart(tokenOf(req), userId)`.
 - When an order is placed from a cart: `markOrdered(cart.id, at)`.
 - Metrics: pass `cartFacts` as the `carts` hook.
