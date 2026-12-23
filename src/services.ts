@@ -21,7 +21,7 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 function checkVariantId(variantId: string): void {
   if (typeof variantId !== "string" || !ID.test(variantId)) {
-    throw new ValidationError("A cart line names the id of a variant.");
+    throw new ValidationError("variantId must be the variant's id, a UUID.");
   }
 }
 
