@@ -1,3 +1,5 @@
+@layer reset, tokens, base, components, templates, utilities, overrides;
+
 @layer templates {
   /* One line of a cart: the photo, then the names, the quantity and the amount. */
   .store-cart-line {
