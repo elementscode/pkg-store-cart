@@ -31,11 +31,13 @@ export interface StoreCartOptions {
 export interface StoreCartHooks {
   /**
    * Decides whether the current session may take an action. It is given
-   * the action and throws to refuse. Every page load and every `@rpc`
-   * function calls it first. A store lets a signed-out shopper pass
-   * `StoreCartAction.Shop`. With no `authorize` passed, they refuse.
+   * the action and returns true to allow it. Any other answer refuses: no
+   * hook, false, or a function that returns nothing. Every page load and
+   * every `@rpc` function calls it first. A store returns true for
+   * `StoreCartAction.Shop` so a signed-out shopper can use the cart. The
+   * hook may throw an AuthError to send a signed-out person to sign in.
    */
-  authorize?: (action: StoreCartAction) => unknown;
+  authorize?: (action: StoreCartAction) => boolean | Promise<boolean>;
 
   /**
    * Says what each variant is now: its title, photo, price and how many can
@@ -113,21 +115,20 @@ export async function settleAsync<T>(value: T | Promise<T>): Promise<T> {
 }
 
 /**
- * Throws unless the app's `authorize` hook allows the current session to
- * take the action. The hook's answer is waited for, so a hook that reads
- * the user's roles from the database refuses before anything is loaded or
- * written.
+ * Throws ForbiddenError unless the app's `authorize` hook returns true for
+ * the action. The hook's answer is waited for, so a hook that reads the
+ * user's roles from the database refuses before anything is loaded or
+ * written. An error the hook throws, such as an AuthError, is thrown on
+ * unchanged.
  *
  * @server
  */
 export function authorize(action: StoreCartAction): void {
-  if (!hooks.authorize) {
+  if (settle(hooks.authorize?.(action)) !== true) {
     throw new ForbiddenError(
-      "@elements/store-cart: pass an authorize function to storeCart.configure() to allow access.",
+      "@elements/store-cart: the authorize function passed to storeCart.configure() must return true to allow access.",
     );
   }
-
-  settle(hooks.authorize(action));
 }
 
 /**

@@ -47,10 +47,10 @@ storeCart.configure(config.storeCart, {
   authorize: (action) => {
     switch (action) {
       case storeCart.StoreCartAction.Shop:
-        return;
+        return true;
 
       case storeCart.StoreCartAction.Read:
-        requireStaff();
+        return isStaff();
     }
   },
   resolveLines,
@@ -73,7 +73,7 @@ Hooks. Each may return a promise, and the package waits for it:
 
 | Hook | Type | What it does |
 |---|---|---|
-| `authorize` | `(action: StoreCartAction) => unknown` | Throws to refuse. With none passed, every page and `@rpc` function refuses. |
+| `authorize` | `(action: StoreCartAction) => boolean \| Promise<boolean>` | Returns `true` to allow the action. No hook, `false`, or a function that returns nothing refuses with `ForbiddenError`. The package never allows an action on its own, so a store returns `true` for `Shop` to let a signed-out shopper use the cart. An `AuthError` the hook throws is thrown on unchanged. |
 | `resolveLines` | `(variantIds: string[]) => ResolvedLine[] \| Promise<ResolvedLine[]>` | Returns one `ResolvedLine` for each variant the store still sells: `{ variantId, title, variantTitle, href, photoUrl, photoWidth, photoHeight, photoAlt, unitPriceCents, compareAtCents, available, sku, weightGrams }`. A variant left out is dropped from the cart that is returned. |
 | `currentUserId` | `() => string \| null \| Promise<string \| null>` | The signed-in user's id, or null. The `@rpc` functions and the page call it, so a user id never comes from the browser. |
 

@@ -1,4 +1,4 @@
-import { ForbiddenError, test, assert, equal, throws } from "@elements/app";
+import { AuthError, ForbiddenError, test, assert, equal, throws } from "@elements/app";
 import { configure } from "./configure";
 import { RESPONSE, SECRET, linesWith, request, resolveFromCatalog, variant } from "./fixtures";
 import { StoreCartAction } from "./models";
@@ -41,6 +41,8 @@ function refuse(refused: StoreCartAction): void {
       if (action === refused) {
         throw new ForbiddenError(`refused ${StoreCartAction[action]}`);
       }
+
+      return true;
     },
   });
 }
@@ -94,13 +96,77 @@ test("authorize", () => {
     equal(linesWith(oven), 0);
   });
 
-  test("a hook that takes no argument allows every action", () => {
+  test("a hook that returns nothing is refused, and nothing is written", () => {
+    const oven = variant();
+    const nothing = (() => undefined) as unknown as () => boolean;
+
+    configure({ secret: SECRET }, { resolveLines: resolveFromCatalog, authorize: nothing });
+
+    for (const action of ACTIONS) {
+      for (const [name, call] of Object.entries(GUARDED[action])) {
+        const err = throws(call);
+
+        assert(err instanceof ForbiddenError, `${name} threw ${err}`);
+      }
+    }
+
+    assert(throws(() => cartAdd(null, oven, 1)) instanceof ForbiddenError, "the add is refused");
+    equal(linesWith(oven), 0);
+  });
+
+  test("an async hook that returns true is allowed", () => {
+    const oven = variant();
+
+    configure({ secret: SECRET }, { resolveLines: resolveFromCatalog, authorize: async () => true });
+
+    equal(cartAdd(null, oven, 2).count, 2);
+    equal(linesWith(oven), 1);
+
+    for (const action of ACTIONS) {
+      ALLOWED[action]();
+    }
+  });
+
+  test("an async hook that returns false is refused, and nothing is written", () => {
+    const oven = variant();
+
+    configure({ secret: SECRET }, { resolveLines: resolveFromCatalog, authorize: async () => false });
+
+    for (const action of ACTIONS) {
+      for (const [name, call] of Object.entries(GUARDED[action])) {
+        const err = throws(call);
+
+        assert(err instanceof ForbiddenError, `${name} threw ${err}`);
+      }
+    }
+
+    assert(throws(() => cartAdd(null, oven, 1)) instanceof ForbiddenError, "the add is refused");
+    equal(linesWith(oven), 0);
+  });
+
+  test("an AuthError the hook throws is thrown on unchanged", () => {
+    configure({ secret: SECRET }, {
+      resolveLines: resolveFromCatalog,
+      authorize: async () => {
+        throw new AuthError("sign in first");
+      },
+    });
+
+    const err = throws(() => cartRead(null));
+
+    assert(err instanceof AuthError, `got ${err}`);
+    equal(err.message, "sign in first");
+  });
+
+  test("a hook that takes no argument and returns true allows every action", () => {
     let asked = 0;
 
     configure({ secret: SECRET }, {
       resolveLines: resolveFromCatalog,
       authorize: () => {
         asked += 1;
+
+        return true;
       },
     });
 

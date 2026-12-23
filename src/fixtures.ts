@@ -66,7 +66,7 @@ export function setUp(hooks: StoreCartHooks = {}, options: StoreCartOptions = {}
   configure(
     { secret: SECRET, ...options },
     {
-      authorize: () => undefined,
+      authorize: () => true,
       resolveLines: resolveFromCatalog,
       ...hooks,
     },
