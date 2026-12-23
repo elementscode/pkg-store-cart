@@ -1,0 +1,61 @@
+import "./style.css";
+import type { CartData } from "./index";
+import { ButtonLink } from "@elements/ui/button";
+import { watchCart } from "../../browser";
+import { formatMoney, itemCount } from "../../models";
+import { CartLine } from "../../templates/cart-line";
+
+/** The function that stops the page listening for changes of the cart. */
+interface PageState {
+  stop: () => void;
+}
+
+function start(data: CartData, state: PageState): void {
+  state.stop = watchCart(data.cart);
+}
+
+<Cart (
+  data: CartData,
+  private state: PageState = { stop: () => {} },
+)
+  oninit={() => start(data, state)}
+  onremove={() => state.stop()}
+>
+  <section class="store-cart-page">
+    <header class="store-cart-page-head">
+      <h1>{data.title}</h1>
+      <p class="store-cart-page-count">{itemCount(data.cart.count)}</p>
+    </header>
+
+    <div class="store-cart-page-columns" e:if={data.cart.lines.length > 0}>
+      <ul class="store-cart-page-lines">
+        <li e:for={line of data.cart.lines}>
+          <CartLine {line} currency={data.currency} />
+        </li>
+      </ul>
+
+      <aside class="store-cart-page-summary" aria-label="Order summary">
+        <h2>Summary</h2>
+        <div class="store-cart-page-subtotal">
+          <span>Subtotal</span>
+          <span>{formatMoney(data.cart.subtotalCents, data.currency)}</span>
+        </div>
+        <p class="store-cart-page-terms">Shipping and taxes are calculated at checkout.</p>
+        <ButtonLink
+          href={data.checkoutPath}
+          variant="primary"
+          size="lg"
+          block
+          disabled={data.cart.count === 0}
+        >Checkout</ButtonLink>
+        <a class="store-cart-page-continue" href={data.shopPath}>Continue shopping</a>
+      </aside>
+    </div>
+
+    <div class="store-cart-page-empty" e:else>
+      <h2>Your bag is empty.</h2>
+      <p>Items you add to your bag are kept here for 30 days.</p>
+      <ButtonLink href={data.shopPath} variant="primary" size="lg">Continue shopping</ButtonLink>
+    </div>
+  </section>
+</Cart>

@@ -1,0 +1,155 @@
+@layer templates {
+  /* One line of a cart: the photo, then the names, the quantity and the amount. */
+  .store-cart-line {
+    --store-cart-photo: var(--space-28);
+
+    display: grid;
+    grid-template-columns: var(--store-cart-photo) minmax(0, 1fr);
+    gap: var(--space-5);
+    padding: var(--space-6) 0;
+    border-top: 1px solid var(--rule);
+  }
+
+  .store-cart-line.is-sm {
+    --store-cart-photo: var(--space-20);
+
+    gap: var(--space-4);
+    padding: var(--space-5) 0;
+  }
+
+  /* The photo fills a 4:5 box whatever its own shape, so every line is the same height. */
+  .store-cart-line-photo {
+    display: block;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    background: var(--bg-muted);
+  }
+
+  .store-cart-line-photo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .store-cart-line-main {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .store-cart-line-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+
+  .store-cart-line-names {
+    min-width: 0;
+  }
+
+  .store-cart-line-title {
+    color: var(--ink);
+    font-size: var(--text-base);
+    font-weight: var(--weight-medium);
+    line-height: var(--leading-snug);
+    text-decoration: none;
+  }
+
+  .store-cart-line-title:hover {
+    text-decoration: underline;
+    text-underline-offset: var(--space-1);
+  }
+
+  .store-cart-line.is-sm .store-cart-line-title {
+    font-size: var(--text-sm);
+  }
+
+  .store-cart-line-variant {
+    margin: var(--space-1) 0 0;
+    color: var(--ink-soft);
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+  }
+
+  /* The amount keeps its place and its width while a quantity saves. It only dims. */
+  .store-cart-line-price {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    flex: none;
+    font-size: var(--text-base);
+    font-variant-numeric: tabular-nums;
+    line-height: var(--leading-snug);
+    transition: opacity var(--duration-fast) var(--ease-out);
+  }
+
+  .store-cart-line.is-sm .store-cart-line-price {
+    font-size: var(--text-sm);
+  }
+
+  .store-cart-line.is-busy .store-cart-line-price {
+    opacity: var(--opacity-muted);
+  }
+
+  .store-cart-line-amount {
+    color: var(--ink);
+  }
+
+  .store-cart-line-compare {
+    color: var(--ink-dim);
+    font-size: var(--text-sm);
+  }
+
+  .store-cart-line-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    margin-top: auto;
+    padding-top: var(--space-4);
+  }
+
+  /* The stepper is as wide as three figures and its two buttons, at every quantity. */
+  .store-cart-line-quantity {
+    width: var(--space-28);
+  }
+
+  .store-cart-line-soldout {
+    color: var(--ink-soft);
+    font-size: var(--text-sm);
+  }
+
+  /* A quiet link: soft ink and a hairline underline, never a button's weight. */
+  .store-cart-line-remove {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--ink-soft);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-regular);
+    text-decoration: underline;
+    text-decoration-color: var(--rule-strong);
+    text-underline-offset: var(--space-1);
+    cursor: pointer;
+  }
+
+  .store-cart-line-remove:hover {
+    background: none;
+    color: var(--ink);
+    text-decoration-color: currentColor;
+  }
+
+  .store-cart-line-note {
+    margin: var(--space-2) 0 0;
+    color: var(--warning-ink);
+    font-size: var(--text-sm);
+  }
+
+  .store-cart-line-note.is-error {
+    color: var(--danger-ink);
+  }
+}

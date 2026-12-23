@@ -1,0 +1,184 @@
+import { test, assert, equal } from "@elements/app";
+import { RESPONSE, request, setUp, userId, variant } from "./fixtures";
+import { Cart as CartModel, emptyCart } from "./models";
+import load from "./pages/cart";
+import { Cart } from "./pages/cart/template";
+import { cartOf } from "./rpc";
+import { addLine } from "./services";
+import { CartCount } from "./templates/cart-count";
+import { CartDrawer } from "./templates/cart-drawer";
+import { CartLine } from "./templates/cart-line";
+
+/* The page without the comments the renderer leaves between pieces of text. */
+function plain(page: string): string {
+  return page.replace(/<!--.*?-->/g, "");
+}
+
+function has(page: string, text: string): void {
+  assert(plain(page).includes(text), `the page has "${text}"`);
+}
+
+function hasNot(page: string, text: string): void {
+  assert(!plain(page).includes(text), `the page does not have "${text}"`);
+}
+
+/* A cart with two ovens marked down and one skillet. */
+function filled(): CartModel {
+  const oven = variant({ unitPriceCents: 12500, compareAtCents: 15000 });
+  const pan = variant({ title: "Skillet", variantTitle: "", unitPriceCents: 4000, photoUrl: null });
+
+  return addLine(addLine(null, oven, 2).token, pan, 1);
+}
+
+test("pages", () => {
+  test("the cart load function reads the cart of the request's cookie, with the app's paths", () => {
+    setUp({}, { path: "/bag", checkoutPath: "/pay", shopPath: "/shop", currency: "EUR" });
+
+    const cart = filled();
+    const data = load(request(`cart=${cart.token}`), RESPONSE);
+
+    equal(data.title, "Your bag");
+    equal(data.path, "/bag");
+    equal(data.checkoutPath, "/pay");
+    equal(data.shopPath, "/shop");
+    equal(data.currency, "EUR");
+    equal(data.cart.id, cart.id);
+    equal(data.cart.count, 3);
+    equal(data.cart.subtotalCents, 29000);
+  });
+
+  test("the cart load function gives a request with no cookie, or a forged one, an empty cart", () => {
+    setUp();
+
+    const cart = filled();
+
+    equal(load(request(""), RESPONSE).cart.id, null);
+    equal(load(request(`cart=${cart.id}.forged`), RESPONSE).cart.id, null);
+  });
+
+  test("the cart load function and cartOf read a signed-in user's cart with no cookie", () => {
+    const user = userId();
+
+    setUp({ currentUserId: async () => user });
+
+    const cart = addLine(null, variant(), 2, user);
+
+    equal(load(request(""), RESPONSE).cart.id, cart.id);
+    equal(cartOf(request("")).id, cart.id);
+    equal(cartOf(request("")).count, 2);
+  });
+
+  test("the cart page has each line, the subtotal and one Checkout link", () => {
+    setUp({}, { checkoutPath: "/pay", shopPath: "/shop" });
+
+    const cart = filled();
+    const page = new Cart({ data: load(request(`cart=${cart.token}`), RESPONSE) }).toHtml();
+
+    has(page, "Your bag");
+    has(page, "3 items");
+    has(page, "Dutch Oven");
+    has(page, "5.5 qt / Moss");
+    has(page, "Skillet");
+    has(page, "$250.00");
+    has(page, "$300.00");
+    has(page, "$40.00");
+    has(page, "$290.00");
+    has(page, "href='/pay'");
+    has(page, "href='/shop'");
+    has(page, "href='/products/dutch-oven'");
+    has(page, "Remove");
+    hasNot(page, "Your bag is empty.");
+    equal(plain(page).split("Checkout</").length - 1, 1);
+  });
+
+  test("a photo on the cart page has its width, its height and its alt text", () => {
+    setUp();
+
+    const cart = filled();
+    const page = plain(new Cart({ data: load(request(`cart=${cart.token}`), RESPONSE) }).toHtml());
+    const images = page.match(/<img[^>]*>/g) ?? [];
+
+    equal(images.length, 1);
+
+    const image = images[0] ?? "";
+
+    assert(image.includes("src='/photos/1?v=abc'"), `got ${image}`);
+    assert(image.includes("width='1600'"), `got ${image}`);
+    assert(image.includes("height='2000'"), `got ${image}`);
+    assert(image.includes("alt='A green dutch oven'"), `got ${image}`);
+    assert(image.includes("loading='lazy'"), `got ${image}`);
+  });
+
+  test("the empty cart page says so and links to the shop, with no Checkout", () => {
+    setUp({}, { shopPath: "/shop" });
+
+    const page = new Cart({ data: load(request(""), RESPONSE) }).toHtml();
+
+    has(page, "Your bag is empty.");
+    has(page, "0 items");
+    has(page, "href='/shop'");
+    hasNot(page, "Checkout");
+    hasNot(page, "Subtotal");
+  });
+
+  test("a line limited by stock says how many are available, and a sold out line says so", () => {
+    setUp();
+
+    const oven = variant({ available: 10 });
+    const cart = addLine(null, oven, 6);
+    const line = { ...cart.lines[0], quantity: 4, available: 4, amountCents: 50000 };
+    const limited = new CartLine({ line }).toHtml();
+
+    has(limited, "Only 4 available");
+    has(limited, "$500.00");
+
+    const soldOut = new CartLine({ line: { ...line, quantity: 0, available: 0, amountCents: 0 } }).toHtml();
+
+    has(soldOut, "Sold out");
+    has(soldOut, "Remove");
+    hasNot(soldOut, "Only 0 available");
+  });
+
+  test("a line writes its amount in the currency it is given", () => {
+    setUp();
+
+    const cart = filled();
+    const page = new CartLine({ line: cart.lines[0], currency: "EUR", size: "sm" }).toHtml();
+
+    has(page, "€250.00");
+    has(page, "is-sm");
+  });
+
+  test("the drawer's button has the count and a name that says it", () => {
+    setUp();
+
+    const cart = filled();
+    const page = new CartDrawer({ cart, path: "/bag", checkoutPath: "/pay" }).toHtml();
+
+    has(page, "Open your bag, 3 items");
+    has(page, ">3</span>");
+    has(page, "store-cart-bag");
+  });
+
+  test("the drawer of an empty cart shows a count of 0", () => {
+    setUp();
+
+    const page = new CartDrawer({ cart: emptyCart() }).toHtml();
+
+    has(page, "Open your bag, 0 items");
+    has(page, ">0</span>");
+  });
+
+  test("the count is the number of items, and says so to a screen reader", () => {
+    setUp();
+
+    const page = new CartCount({ cart: filled() }).toHtml();
+
+    has(page, ">3</span>");
+    has(page, "3 items in your bag");
+
+    const one = new CartCount({ cart: { ...emptyCart(), count: 1 } }).toHtml();
+
+    has(one, "1 item in your bag");
+  });
+});

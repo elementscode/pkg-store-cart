@@ -1,0 +1,17 @@
+@layer templates {
+  /* The number of items, in figures of one width so the header does not move as it changes. */
+  .store-cart-count {
+    display: inline-block;
+    min-width: 1ch;
+    color: var(--ink);
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--weight-medium);
+    line-height: var(--leading-none);
+    text-align: center;
+  }
+
+  .store-cart-count.is-empty {
+    color: var(--ink-dim);
+  }
+}

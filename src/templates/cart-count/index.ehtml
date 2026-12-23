@@ -1,0 +1,29 @@
+import "./style.css";
+import { watchCart } from "../../browser";
+import { Cart, itemCount } from "../../models";
+
+/** What the count keeps between its insert and its removal. */
+interface CountState {
+  stop: () => void;
+}
+
+function start(cart: Cart, state: CountState): void {
+  state.stop = watchCart(cart);
+}
+
+function countLabel(cart: Cart): string {
+  return `${itemCount(cart.count)} in your bag`;
+}
+
+<CartCount (
+  cart: Cart,
+  private state: CountState = { stop: () => {} },
+)
+  oninit={() => start(cart, state)}
+  onremove={() => state.stop()}
+>
+  <span
+    class={["store-cart-count", cart.count === 0 && "is-empty"]}
+    aria-label={countLabel(cart)}
+  >{cart.count}</span>
+</CartCount>

@@ -1,0 +1,74 @@
+@layer templates {
+  /* The header button: the bag and the number of items beside it. */
+  .store-cart-bag {
+    gap: var(--space-2);
+  }
+
+  .store-cart-bag-icon {
+    display: block;
+    flex: none;
+  }
+
+  /* The lines scroll between the title and the summary, which stay in place. */
+  .store-cart-drawer-body {
+    padding-block: 0;
+  }
+
+  .store-cart-drawer-lines {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .store-cart-drawer-lines > li:last-child {
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .store-cart-drawer-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-4);
+    padding: var(--space-8) 0;
+    border-top: 1px solid var(--rule);
+  }
+
+  .store-cart-drawer-empty p {
+    margin: 0;
+    color: var(--ink-soft);
+  }
+
+  .store-cart-drawer-summary {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .store-cart-drawer-subtotal {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-4);
+    color: var(--ink);
+    font-size: var(--text-base);
+    font-weight: var(--weight-medium);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .store-cart-drawer-terms {
+    margin: 0;
+    color: var(--ink-soft);
+    font-size: var(--text-sm);
+  }
+
+  .store-cart-drawer-view {
+    align-self: center;
+    color: var(--ink-soft);
+    font-size: var(--text-sm);
+    text-underline-offset: var(--space-1);
+  }
+
+  .store-cart-drawer-view:hover {
+    color: var(--ink);
+  }
+}

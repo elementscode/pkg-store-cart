@@ -1,0 +1,167 @@
+import "./style.css";
+import { NumberInput } from "@elements/ui/number-input";
+import { removeFromCart, setCartQuantity } from "../../browser";
+import { formatMoney, limitNote } from "../../models";
+import type { CartLine as Line } from "../../models";
+
+/* The size a photo is given when the app's catalog did not say: a 4:5 box. */
+const PHOTO_WIDTH = 800;
+const PHOTO_HEIGHT = 1000;
+
+/** The quantity field of a line. It starts again from the line whenever the cart changes. */
+interface QuantityForm {
+  quantity: number | null;
+}
+
+/** Whether a change of the line is being saved, and what the server refused. */
+interface LineState {
+  busy: boolean;
+  error: string;
+}
+
+function messageOf(err: unknown): string {
+  if (err instanceof Error && err.message !== "") {
+    return err.message;
+  }
+
+  return "The bag could not be changed. Try again.";
+}
+
+/*
+ * Saves a quantity the shopper finished typing or stepping to. An emptied
+ * field goes back to the line's quantity.
+ */
+function changeQuantity(line: Line, form: QuantityForm, state: LineState, value: number | null): void {
+  if (value === null) {
+    form.quantity = line.quantity;
+
+    return;
+  }
+
+  if (value === line.quantity) {
+    return;
+  }
+
+  state.busy = true;
+  state.error = "";
+
+  try {
+    setCartQuantity(line.variantId, value);
+  }
+  catch (err) {
+    state.error = messageOf(err);
+    form.quantity = line.quantity;
+  }
+  finally {
+    state.busy = false;
+  }
+}
+
+function remove(line: Line, state: LineState): void {
+  state.busy = true;
+  state.error = "";
+
+  try {
+    removeFromCart(line.variantId);
+  }
+  catch (err) {
+    state.error = messageOf(err);
+  }
+  finally {
+    state.busy = false;
+  }
+}
+
+function compareAmount(line: Line): number {
+  return (line.compareAtCents ?? 0) * line.quantity;
+}
+
+function isMarkedDown(line: Line): boolean {
+  return line.compareAtCents !== null && line.compareAtCents > line.unitPriceCents && line.quantity > 0;
+}
+
+function note(line: Line, state: LineState): string {
+  if (state.error !== "") {
+    return state.error;
+  }
+
+  /* A sold out line says so where its quantity field would be. */
+  if (line.quantity === 0) {
+    return "";
+  }
+
+  return limitNote(line);
+}
+
+function quantityLabel(line: Line): string {
+  return `Quantity of ${line.title}`;
+}
+
+function removeLabel(line: Line): string {
+  return `Remove ${line.title} from your bag`;
+}
+
+<CartLine (
+  line: Line,
+  currency: string = "USD",
+  size: "sm" | "md" = "md",
+  private form: QuantityForm = { quantity: line.quantity },
+  private state: LineState = { busy: false, error: "" },
+)>
+  <article class={["store-cart-line", size === "sm" && "is-sm", state.busy && "is-busy"]}>
+    <a class="store-cart-line-photo" href={line.href} tabindex="-1">
+      <img
+        e:if={line.photoUrl}
+        src={line.photoUrl ?? ""}
+        alt={line.photoAlt}
+        width={line.photoWidth ?? PHOTO_WIDTH}
+        height={line.photoHeight ?? PHOTO_HEIGHT}
+        loading="lazy"
+        decoding="async"
+      >
+    </a>
+
+    <div class="store-cart-line-main">
+      <div class="store-cart-line-head">
+        <div class="store-cart-line-names">
+          <a class="store-cart-line-title" href={line.href}>{line.title}</a>
+          <p class="store-cart-line-variant" e:if={line.variantTitle !== ""}>{line.variantTitle}</p>
+        </div>
+
+        <div class="store-cart-line-price">
+          <span class="store-cart-line-amount">{formatMoney(line.amountCents, currency)}</span>
+          <s class="store-cart-line-compare" e:if={isMarkedDown(line)}>
+            {formatMoney(compareAmount(line), currency)}
+          </s>
+        </div>
+      </div>
+
+      <div class="store-cart-line-foot">
+        <NumberInput
+          e:if={line.quantity > 0}
+          class="store-cart-line-quantity"
+          size="sm"
+          value={form.quantity}
+          min={1}
+          max={line.available}
+          aria-label={quantityLabel(line)}
+          onValueCommit={(value) => changeQuantity(line, form, state, value)}
+        />
+        <span class="store-cart-line-soldout" e:else>Sold out</span>
+
+        <button
+          type="button"
+          class="store-cart-line-remove"
+          aria-label={removeLabel(line)}
+          onclick={() => remove(line, state)}
+        >Remove</button>
+      </div>
+
+      <p
+        class={["store-cart-line-note", state.error !== "" && "is-error"]}
+        role="status"
+        e:if={note(line, state) !== ""}
+      >{note(line, state)}</p>
+    </div>
+  </article>
+</CartLine>

@@ -1,0 +1,122 @@
+@layer templates {
+  .store-cart-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    padding-block: var(--space-10) var(--space-16);
+  }
+
+  .store-cart-page-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+
+  .store-cart-page-head h1 {
+    margin: 0;
+    font-size: var(--text-3xl);
+    font-weight: var(--weight-medium);
+    letter-spacing: var(--tracking-tight);
+    line-height: var(--leading-tight);
+  }
+
+  .store-cart-page-count {
+    margin: 0;
+    color: var(--ink-soft);
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* One column on a phone. From a tablet up the summary sits beside the lines. */
+  .store-cart-page-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-10);
+  }
+
+  .store-cart-page-lines {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .store-cart-page-summary {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    align-self: start;
+    padding-top: var(--space-6);
+    border-top: 1px solid var(--ink);
+  }
+
+  .store-cart-page-summary h2 {
+    margin: 0;
+    font-size: var(--text-base);
+    font-weight: var(--weight-medium);
+  }
+
+  .store-cart-page-subtotal {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-4);
+    font-size: var(--text-lg);
+    font-weight: var(--weight-medium);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .store-cart-page-terms {
+    margin: 0;
+    color: var(--ink-soft);
+    font-size: var(--text-sm);
+  }
+
+  .store-cart-page-continue {
+    align-self: center;
+    color: var(--ink-soft);
+    font-size: var(--text-sm);
+    text-underline-offset: var(--space-1);
+  }
+
+  .store-cart-page-continue:hover {
+    color: var(--ink);
+  }
+
+  /* The empty bag: a short statement and one way on, with room around it. */
+  .store-cart-page-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-5);
+    padding: var(--space-16) 0 var(--space-20);
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .store-cart-page-empty h2 {
+    margin: 0;
+    font-size: var(--text-2xl);
+    font-weight: var(--weight-medium);
+    letter-spacing: var(--tracking-tight);
+  }
+
+  .store-cart-page-empty p {
+    margin: 0;
+    max-width: var(--measure);
+    color: var(--ink-soft);
+  }
+
+  @media (min-width: 56rem) {
+    .store-cart-page-columns {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
+      gap: var(--space-16);
+    }
+
+    .store-cart-page-summary {
+      position: sticky;
+      top: var(--space-8);
+    }
+  }
+}

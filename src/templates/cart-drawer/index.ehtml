@@ -1,0 +1,111 @@
+import "./style.css";
+import { Button, ButtonLink } from "@elements/ui/button";
+import { Sheet, SheetBody, SheetFooter } from "@elements/ui/sheet";
+import { watchCart } from "../../browser";
+import { Cart, CartChange, formatMoney, itemCount } from "../../models";
+import { CartCount } from "../cart-count";
+import { CartLine } from "../cart-line";
+
+/** Whether the drawer is open, and the function that stops it listening. */
+interface DrawerState {
+  open: boolean;
+  stop: () => void;
+}
+
+/* Opens the drawer when a change says so, as an add from a product page does. */
+function onChanged(state: DrawerState, change: CartChange): void {
+  if (change.open) {
+    state.open = true;
+  }
+}
+
+function start(cart: Cart, state: DrawerState): void {
+  state.stop = watchCart(cart, (change) => onChanged(state, change));
+}
+
+function bagLabel(cart: Cart): string {
+  return `Open your bag, ${itemCount(cart.count)}`;
+}
+
+function title(cart: Cart): string {
+  if (cart.count === 0) {
+    return "Your bag";
+  }
+
+  return `Your bag (${cart.count})`;
+}
+
+<CartDrawer (
+  cart: Cart,
+  path: string = "/cart",
+  checkoutPath: string = "/checkout",
+  shopPath: string = "/",
+  currency: string = "USD",
+  private state: DrawerState = { open: false, stop: () => {} },
+)
+  oninit={() => start(cart, state)}
+  onremove={() => state.stop()}
+>
+  <Sheet
+    open={state.open}
+    side="right"
+    title={title(cart)}
+    class="store-cart-drawer"
+  >
+    <Button
+      slot="trigger"
+      variant="ghost"
+      class="store-cart-bag"
+      aria-label={bagLabel(cart)}
+    >
+      <svg
+        class="store-cart-bag-icon"
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <path d="M5 8h14l1 13H4L5 8Z" />
+        <path d="M9 8V6a3 3 0 0 1 6 0v2" />
+      </svg>
+      <CartCount {cart} />
+    </Button>
+
+    <SheetBody class="store-cart-drawer-body">
+      <ul class="store-cart-drawer-lines" e:if={cart.lines.length > 0}>
+        <li e:for={line of cart.lines}>
+          <CartLine {line} {currency} size="sm" />
+        </li>
+      </ul>
+
+      <div class="store-cart-drawer-empty" e:else>
+        <p>Your bag is empty.</p>
+        <ButtonLink href={shopPath} variant="outline">Continue shopping</ButtonLink>
+      </div>
+    </SheetBody>
+
+    <SheetFooter e:if={cart.lines.length > 0}>
+      <div class="store-cart-drawer-summary">
+        <div class="store-cart-drawer-subtotal">
+          <span>Subtotal</span>
+          <span>{formatMoney(cart.subtotalCents, currency)}</span>
+        </div>
+        <p class="store-cart-drawer-terms">Shipping and taxes are calculated at checkout.</p>
+        <ButtonLink
+          href={checkoutPath}
+          variant="primary"
+          size="lg"
+          block
+          disabled={cart.count === 0}
+        >Checkout</ButtonLink>
+        <a class="store-cart-drawer-view" href={path}>View cart</a>
+      </div>
+    </SheetFooter>
+  </Sheet>
+</CartDrawer>
