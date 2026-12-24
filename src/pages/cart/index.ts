@@ -37,7 +37,7 @@ export default function load(req: Request, res: Response): CartData {
   const options = storeCartOptions();
 
   return {
-    title: "Your bag",
+    title: "Your Bag",
     currency: options.currency,
     cart: readCart(tokenOf(req), currentUserId()),
   };

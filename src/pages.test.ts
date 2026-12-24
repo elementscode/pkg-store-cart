@@ -45,7 +45,7 @@ test("pages", () => {
     const cart = filled();
     const data = load(request(`cart=${cart.token}`), RESPONSE);
 
-    equal(data.title, "Your bag");
+    equal(data.title, "Your Bag");
     equal(data.currency, "EUR");
     equal(data.cart.id, cart.id);
     equal(data.cart.count, 3);
@@ -79,7 +79,7 @@ test("pages", () => {
     const cart = filled();
     const page = new Cart({ data: load(request(`cart=${cart.token}`), RESPONSE), links: LINKS }).toHtml();
 
-    has(page, "Your bag");
+    has(page, "Your Bag");
     has(page, "3 items");
     has(page, "Dutch Oven");
     has(page, "5.5 qt / Moss");

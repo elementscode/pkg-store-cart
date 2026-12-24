@@ -95,7 +95,7 @@ goes back to, such as the catalog's `collection` or `search` page. With
 
 | Path | Label | Icon |
 |---|---|---|
-| `/cart` | Your bag | `shopping-bag` |
+| `/cart` | Your Bag | `shopping-bag` |
 
 An app that places `<CartDrawer>` adds no menu entry for the cart. The
 drawer's bag button shows the count of items and opens the drawer, and the
