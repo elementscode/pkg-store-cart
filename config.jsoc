@@ -1,6 +1,6 @@
 {
   name: "@elements/store-cart",
-  description: "A shopping cart for an online store, or shop: carts for guests and for shoppers the app knows, a cart drawer for the site header and the cart page.",
+  description: "A shopping cart for an online store. Guests and signed-in shoppers each get a cart, shown in a drawer in the site header and on a cart page.",
   keywords: ["e-commerce", "ecommerce", "basket", "cart", "bag", "add to cart", "buy", "line items"],
   version: "0.1.0",
 
