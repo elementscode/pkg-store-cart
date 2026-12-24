@@ -81,7 +81,7 @@ export function storeCartOptions(): Required<StoreCartOptions> {
  * @server
  */
 export function tokenSecret(): string {
-  if (options.secret === "") {
+  if (typeof options.secret !== "string" || options.secret.trim() === "") {
     throw new Error(
       "@elements/store-cart: pass a secret option to storeCart.configure() to sign cart tokens.",
     );

@@ -1,4 +1,5 @@
 import { test, assert, equal, throws } from "@elements/app";
+import { createHmac } from "#crypto";
 import { configure } from "./configure";
 import { SECRET, request, setUp } from "./fixtures";
 import { cartIdOf, signToken, tokenOf } from "./tokens";
@@ -49,6 +50,28 @@ test("tokens", () => {
     const err = throws(() => signToken(CART));
 
     assert(err.message.includes("secret"), `got ${err}`);
+  });
+
+  test("with no secret, or one of only spaces, a token signed with that key is never read as a cart", () => {
+    for (const secret of ["", "   ", undefined]) {
+      const forged = `${CART}.${createHmac("sha256", secret ?? "").update(CART).digest("base64url")}`;
+
+      configure({ secret }, { authorize: () => true });
+
+      assert(throws(() => signToken(CART)).message.includes("secret"), `signToken with ${JSON.stringify(secret)}`);
+      assert(throws(() => cartIdOf(forged)).message.includes("secret"), `cartIdOf with ${JSON.stringify(secret)}`);
+      assert(throws(() => tokenOf(request(`cart=${forged}`))).message.includes("secret"), "tokenOf");
+      assert(throws(() => cartIdOf(`${CART}.`)).message.includes("secret"), "a token with an empty signature");
+      equal(cartIdOf(""), null);
+      equal(tokenOf(request("")), null);
+
+      // The same token is not a cart's once the app has a secret.
+      setUp();
+
+      equal(cartIdOf(forged), null);
+      equal(tokenOf(request(`cart=${forged}`)), null);
+      equal(cartIdOf(signToken(CART)), CART);
+    }
   });
 
   test("tokenOf reads the token from the request's cookie, among other cookies", () => {
