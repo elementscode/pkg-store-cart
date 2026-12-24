@@ -5,6 +5,8 @@ a cart page, and a drawer with the cart button for the site header. The
 package stores a variant id and a quantity for each line, and the app's
 `resolveLines` hook returns each variant's title, price, photo and stock.
 
+Its page: https://elements.dev/packages/@elements/store-cart
+
 ## Integration
 
 ### Install
@@ -200,8 +202,8 @@ Server functions of `@elements/store-cart`. `token` is `string | null`, and
 | `addLine(token, variantId, quantity, userId?): Cart` | Adds a quantity, limited to `available`, and makes the cart when there is none. Throws `ValidationError` for a sold out or unknown variant. With a `userId` it writes to the user's cart and merges a signed-out cart the token names. A line in a cart holds no stock. |
 | `setQuantity(token, variantId, quantity, userId?): Cart` | Sets a line's quantity, limited to `available`. 0 removes the line. |
 | `removeLine(token, variantId, userId?): Cart` | Removes a line. |
-| `claimCart(token, userId: string): Cart` | Gives the signed-out cart to the user who signed in, merging its lines into an open cart the user has. The package does not call it: the app calls it after its sign-in. |
-| `markOrdered(cartId: string, at?: Date): void` | Marks a cart ordered. The next read for its token or user returns an empty cart. The package does not call it: the app calls it when the cart's order is paid. |
+| `claimCart(token, userId: string): Cart` | Gives the signed-out cart to the user who signed in, merging its lines into an open cart the user has. The app calls it after its sign-in. |
+| `markOrdered(cartId: string, at?: Date): void` | Marks a cart ordered. The next read for its token or user returns an empty cart. The app calls it when the cart's order is paid. |
 | `cartFacts(fromDay: string, toDay: string): CartFact[]` | `{ day, carts, ordered }` for each day with a cart made on it. Asks `authorize` for `Read`. |
 | `seedCart(input: SeedCart): string` | Writes a cart of the past and returns its id. Input: `{ userId?, createdAt, orderedAt?, lines: { variantId, quantity }[] }`. |
 
@@ -212,9 +214,9 @@ the name of the cookie. A `CartLine` is a `ResolvedLine` with
 and `amountCents`.
 
 A line whose variant is sold out has `quantity` 0 and stays in `lines`, so a
-checkout leaves out the lines whose `quantity` is 0. The package stores no
-price and calls `resolveLines` on each read. A cart has no shipping, tax or
-discount.
+checkout leaves out the lines whose `quantity` is 0. The package calls
+`resolveLines` on each read, so a cart shows each variant's price of that
+moment. `@elements/store-orders` adds shipping and tax at checkout.
 
 ## Hooks
 
