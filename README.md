@@ -194,18 +194,18 @@ with `@elements/store-cart`.
 Server functions of `@elements/store-cart`. `token` is `string | null`, and
 `userId` is optional.
 
-| Function | What it does |
-|---|---|
-| `cartOf(req: Request): Cart` | Asks `authorize` for `Shop`, then reads the cart of the request's cookie and of `currentUserId()`. A wrapper page calls it for the drawer. |
-| `tokenOf(req)`, `signToken(cartId)`, `cartIdOf(token)` | The verified token in a request's cookie, the token of a cart id, and the cart id of a token, or null when the signature is wrong. |
-| `readCart(token, userId?): Cart` | The user's open cart, or else the token's. An empty cart with a null `id` when there is none. |
-| `addLine(token, variantId, quantity, userId?): Cart` | Adds a quantity, limited to `available`, and makes the cart when there is none. Throws `ValidationError` for a sold out or unknown variant. With a `userId` it writes to the user's cart and merges a signed-out cart the token names. A line in a cart holds no stock. |
-| `setQuantity(token, variantId, quantity, userId?): Cart` | Sets a line's quantity, limited to `available`. 0 removes the line. |
-| `removeLine(token, variantId, userId?): Cart` | Removes a line. |
-| `claimCart(token, userId: string): Cart` | Gives the signed-out cart to the user who signed in, merging its lines into an open cart the user has. The app calls it after its sign-in. |
-| `markOrdered(cartId: string, at?: Date): void` | Marks a cart ordered. The next read for its token or user returns an empty cart. The app calls it when the cart's order is paid. |
-| `cartFacts(fromDay: string, toDay: string): CartFact[]` | `{ day, carts, ordered }` for each day with a cart made on it. Asks `authorize` for `Read`. |
-| `seedCart(input: SeedCart): string` | Writes a cart of the past and returns its id. Input: `{ userId?, createdAt, orderedAt?, lines: { variantId, quantity }[] }`. |
+| Function | What it does | Access |
+|---|---|---|
+| `cartOf(req: Request): Cart` | Reads the cart of the request's cookie and of `currentUserId()`. A wrapper page calls it for the drawer. | checks access itself |
+| `tokenOf(req)`, `signToken(cartId)`, `cartIdOf(token)` | The verified token in a request's cookie, the token of a cart id, and the cart id of a token, or null when the signature is wrong. | reads no stored data |
+| `readCart(token, userId?): Cart` | The user's open cart, or else the token's. An empty cart with a null `id` when there is none. | the caller authorizes |
+| `addLine(token, variantId, quantity, userId?): Cart` | Adds a quantity, limited to `available`, and makes the cart when there is none. Throws `ValidationError` for a sold out or unknown variant. With a `userId` it writes to the user's cart and merges a signed-out cart the token names. A line in a cart holds no stock. | the caller authorizes |
+| `setQuantity(token, variantId, quantity, userId?): Cart` | Sets a line's quantity, limited to `available`. 0 removes the line. | the caller authorizes |
+| `removeLine(token, variantId, userId?): Cart` | Removes a line. | the caller authorizes |
+| `claimCart(token, userId: string): Cart` | Gives the signed-out cart to the user who signed in, merging its lines into an open cart the user has. The app calls it after its sign-in. | the caller authorizes |
+| `markOrdered(cartId: string, at?: Date): void` | Marks a cart ordered. The next read for its token or user returns an empty cart. The app calls it when the cart's order is paid. | the caller authorizes |
+| `cartFacts(fromDay: string, toDay: string): CartFact[]` | `{ day, carts, ordered }` for each day with a cart made on it. | checks access itself |
+| `seedCart(input: SeedCart): string` | Writes a cart of the past and returns its id. Input: `{ userId?, createdAt, orderedAt?, lines: { variantId, quantity }[] }`. | the caller authorizes |
 
 A `Cart` has `id` and `token` (both null while the shopper has no cart),
 `lines`, `subtotalCents`, `count` (the sum of the quantities) and `cookie`,
