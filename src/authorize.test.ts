@@ -1,4 +1,5 @@
-import { AuthError, ForbiddenError, test, assert, equal, throws } from "@elements/app";
+import { AuthError, ForbiddenError, session, test, assert, equal, throws } from "@elements/app";
+import * as rpcs from "./rpc";
 import { configure } from "./configure";
 import { RESPONSE, SECRET, linesWith, request, resolveFromCatalog, variant } from "./fixtures";
 import { StoreCartAction } from "./models";
@@ -35,6 +36,8 @@ const ALLOWED: Record<StoreCartAction, () => unknown> = {
 
 /* Configures the cart with a hook that refuses one action and allows the other. */
 function refuse(refused: StoreCartAction): void {
+  session.login(crypto.randomUUID());
+
   configure({ secret: SECRET }, {
     resolveLines: resolveFromCatalog,
     authorize: (action) => {
@@ -74,7 +77,42 @@ test("authorize", () => {
     refusesOnly(StoreCartAction.Read);
   });
 
+  test("with nobody signed in and a hook that allows everyone, cartFacts refuses and the hook is not asked about it", () => {
+    const asked: StoreCartAction[] = [];
+
+    configure({ secret: SECRET }, {
+      resolveLines: resolveFromCatalog,
+      authorize: (action) => {
+        asked.push(action);
+
+        return true;
+      },
+    });
+
+    const named = ACTIONS.flatMap((action) => Object.keys(GUARDED[action]));
+
+    // Every @rpc function of the package is in the table, so a new one
+    // cannot be left out of this test.
+    for (const name of Object.keys(rpcs)) {
+      assert(named.includes(name), `${name} is an rpc this test does not call`);
+    }
+
+    for (const [name, call] of Object.entries(GUARDED[StoreCartAction.Read])) {
+      const err = throws(call);
+
+      assert(err instanceof ForbiddenError, `${name} threw ${err}`);
+      equal(err.message, "");
+    }
+
+    equal(asked, []);
+
+    // A shopper with no account still has a cart.
+    equal(cartRead(null).count, 0);
+    equal(asked, [StoreCartAction.Shop]);
+  });
+
   test("with no hook, every function of every action refuses", () => {
+    session.login(crypto.randomUUID());
     configure({ secret: SECRET });
 
     for (const action of ACTIONS) {
@@ -117,6 +155,7 @@ test("authorize", () => {
   test("an async hook that returns true is allowed", () => {
     const oven = variant();
 
+    session.login(crypto.randomUUID());
     configure({ secret: SECRET }, { resolveLines: resolveFromCatalog, authorize: async () => true });
 
     equal(cartAdd(null, oven, 2).count, 2);
@@ -159,6 +198,8 @@ test("authorize", () => {
 
   test("a hook that takes no argument and returns true allows every action", () => {
     let asked = 0;
+
+    session.login(crypto.randomUUID());
 
     configure({ secret: SECRET }, {
       resolveLines: resolveFromCatalog,

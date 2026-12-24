@@ -1,4 +1,4 @@
-import { ForbiddenError } from "@elements/app";
+import { ForbiddenError, session } from "@elements/app";
 import { ResolvedLine, StoreCartAction } from "./models";
 
 /**
@@ -54,6 +54,16 @@ const DEFAULTS: Required<StoreCartOptions> = {
   currency: "USD",
 };
 
+/*
+ * The actions a person who is not signed in may be allowed by the app's
+ * hook. Shop is the one: a shopper with no account has a cart, which the
+ * signed token in their cookie names, so the cart page and the cart's
+ * `@rpc` functions answer them. The hook is still asked. Read is the
+ * merchant's, and the package refuses it with nobody signed in before the
+ * hook is asked.
+ */
+const PUBLIC_ACTIONS: StoreCartAction[] = [StoreCartAction.Shop];
+
 let options: Required<StoreCartOptions> = DEFAULTS;
 
 let hooks: StoreCartHooks = {};
@@ -92,7 +102,8 @@ export function tokenSecret(): string {
 
 /**
  * Throws ForbiddenError unless the app's `authorize` hook returns true for
- * the action. The hook's answer is waited for, so a hook that reads the
+ * the action. With nobody signed in, Read is refused and the hook is not
+ * asked. The hook's answer is waited for, so a hook that reads the
  * user's roles from the database refuses before anything is loaded or
  * written. An error the hook throws, such as an AuthError, is thrown on
  * unchanged. The build sends each call to authorizeAsync and awaits it.
@@ -106,6 +117,11 @@ export function authorize(action: StoreCartAction): void {
 
 /** @server */
 export async function authorizeAsync(action: StoreCartAction): Promise<void> {
+  // Nobody is signed in: the package refuses, and the hook is not asked.
+  if (!PUBLIC_ACTIONS.includes(action) && !session.isLoggedIn()) {
+    throw new ForbiddenError();
+  }
+
   if (!hooks.authorize) {
     throw new ForbiddenError(
       "@elements/store-cart: pass an authorize function to storeCart.configure() to allow access.",

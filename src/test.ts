@@ -1,4 +1,4 @@
-import { ValidationError, db, test, assert, equal, throws } from "@elements/app";
+import { ValidationError, db, session, test, assert, equal, throws } from "@elements/app";
 import { cartsOf, change, linesWith, setUp, unlist, userId, variant } from "./fixtures";
 import { CartStatus } from "./models";
 import {
@@ -387,6 +387,7 @@ test("cart", () => {
 
   test("seedCart writes an abandoned cart: open, made at its own time, never ordered", () => {
     setUp();
+    session.login(userId());
 
     const oven = variant();
     const createdAt = new Date(2001, 4, 6, 9, 30);
@@ -439,6 +440,7 @@ test("cart", () => {
 
   test("cartFacts counts the carts made on each day and how many were ordered", () => {
     setUp();
+    session.login(userId());
 
     const oven = variant();
     const lines = [{ variantId: oven, quantity: 1 }];
