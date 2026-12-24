@@ -209,9 +209,9 @@ three functions and the route that marks a paid order's cart ordered. Its
 checkout page's path replaces `checkout: null` on the cart page and on the
 drawer.
 
-The store scaffold shows this package in a full app:
-`apps/store/setup/packages.ts`, `apps/store/app/pages/cart` and the drawer in
-`apps/store/app/shared/templates/public-layout/index.ehtml`.
+`elements scaffold show store` describes the store scaffold, which uses this
+package in `setup/packages.ts`, `app/pages/cart` and the drawer in
+`app/shared/templates/public-layout/index.ehtml`.
 
 ## Exports
 
