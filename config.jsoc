@@ -3,10 +3,13 @@
   description: "A shopping cart for an online store. Guests and signed-in shoppers each get a cart, shown in a drawer in the site header and on a cart page.",
   keywords: ["e-commerce", "ecommerce", "basket", "cart", "bag", "add to cart", "buy", "line items"],
   version: "0.1.0",
+  engines: {
+    elements: ">=0.39.0-0",
+  },
 
   package: {
     peerDependencies: {
-      "@elements/app": ">=0.34.0",
+      "@elements/app": ">=0.35.0",
       "@elements/ui": ">=0.30.0",
     },
 
