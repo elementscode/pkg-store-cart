@@ -60,18 +60,20 @@ export default function route(req: Request, res: Response) {
 ```
 
 ```ehtml app/pages/cart/template.ehtml
-import "#app/shared/styles/page.css";
+import "./style.css";
 import type { CartData } from "@elements/store-cart/pages/cart";
 import { Cart } from "@elements/store-cart/pages/cart/template";
 
 <html lang="en" (data: CartData)>
-  <head>
-    <title>{data.title}</title>
-  </head>
+  <head><title>{data.title}</title></head>
   <body>
     <Cart {data} links={{ checkout: null, shop: null }} />
   </body>
 </html>
+```
+
+```css app/pages/cart/style.css
+@import "#app/shared/styles/page.css";
 ```
 
 `checkout` is the path of the app's checkout page, which
@@ -141,7 +143,7 @@ export default function route(req: Request, res: Response) {
 ```
 
 ```ehtml app/pages/product/template.ehtml
-import "#app/shared/styles/page.css";
+import "./style.css";
 import type { Cart } from "@elements/store-cart/models";
 import { CartDrawer } from "@elements/store-cart/templates/cart-drawer";
 import type { AddDetail } from "@elements/store-catalog/models";
@@ -156,9 +158,7 @@ function onAdd(event: CustomEvent<AddDetail>): void {
   data: ProductData,
   cart: Cart,
 )>
-  <head>
-    <title>{data.title}</title>
-  </head>
+  <head><title>{data.title}</title></head>
   <body>
     <CartDrawer {cart} links={{ cart: "/cart", checkout: null, shop: null }} />
     <div onstore-catalog:add={onAdd}>
