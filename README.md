@@ -213,64 +213,6 @@ The store scaffold shows this package in a full app:
 `apps/store/setup/packages.ts`, `apps/store/app/pages/cart` and the drawer in
 `apps/store/app/shared/templates/public-layout/index.ehtml`.
 
-## Tables
-
-Schema `storeCart`, one migration.
-
-| Table | Columns |
-|---|---|
-| `carts` | `id`, `createdAt`, `updatedAt`, `userId` (the app's user id, null for a signed-out shopper, no foreign key), `status`, `orderedAt` |
-| `lines` | `id`, `createdAt`, `updatedAt`, `cartId` (foreign key, deleted with its cart), `variantId` (a UUID, the id of a variant of another package, no foreign key), `quantity` |
-
-The database refuses a quantity below 1, a variant twice in one cart, a
-second open cart for one user, an ordered cart with no `orderedAt`, an
-`orderedAt` before `createdAt`, any change to the lines of an ordered cart,
-and an ordered cart that is opened again or moved to another user.
-
-## Enums
-
-| Postgres type | TypeScript enum | Values |
-|---|---|---|
-| `storeCart.cartStatus` | `CartStatus` | `open`, `ordered` |
-
-## Configuration
-
-`configure(opts?: StoreCartOptions, hooks?: StoreCartHooks): void`.
-
-| Option | Type | Default | What it sets |
-|---|---|---|---|
-| `secret` | `string` | `""` | The secret that signs the token. Signing throws while it is empty. |
-| `cookie` | `string` | `"cart"` | The name of the cookie that holds the token. |
-| `currency` | `string` | `"USD"` | The currency the cart page writes amounts in. |
-
-## Hooks
-
-Every hook may return a promise, and the package waits for it.
-
-| Hook | Type | What it does |
-|---|---|---|
-| `authorize` | `(action: StoreCartAction) => boolean \| Promise<boolean>` | Returns `true` to allow the action. No hook, `false` and no return value refuse with `ForbiddenError`. An `AuthError` the hook throws is thrown on unchanged. |
-| `resolveLines` | `(variantIds: string[]) => ResolvedLine[] \| Promise<ResolvedLine[]>` | Returns one `ResolvedLine` for each variant the store still sells. A variant left out is dropped from the cart that is returned. Reading a cart with lines throws when the app passed no hook. |
-| `currentUserId` | `() => string \| null \| Promise<string \| null>` | The signed-in user's id, or null. A signed-in shopper's cart belongs to the user id. With no hook every cart is a signed-out shopper's. |
-
-## Permissions
-
-| `StoreCartAction` | Guards |
-|---|---|
-| `Shop` | The cart page's `load`, `cartOf`, and the `@rpc` functions `cartRead`, `cartAdd`, `cartSetQuantity`, `cartRemove`, `cartCookie`. |
-| `Read` | `cartFacts`. |
-
-## Tokens
-
-A signed-out shopper's cart is found by a token in the cookie named by the
-`cookie` option. The token is the cart's id, a dot, and the HMAC-SHA256 of
-the id made with `secret`. The first add makes the cart, and the package's
-browser code writes the token to the cookie (`Path=/; Max-Age=2592000;
-SameSite=Lax`). A token with a wrong signature names no cart, and the
-shopper gets an empty cart. A cart that belongs to a user is read only when
-that user's id is passed, so a request with that token gets an empty cart
-after the user signs out.
-
 ## Exports
 
 Server functions of `@elements/store-cart`. `token` is `string | null`, and
@@ -283,35 +225,46 @@ Server functions of `@elements/store-cart`. `token` is `string | null`, and
 | `signToken(cartId: string): string` | The token of a cart id. |
 | `cartIdOf(token: string \| null \| undefined): string \| null` | The cart id of a token, or null when the signature is wrong. |
 | `readCart(token, userId?): Cart` | The user's open cart, or else the token's. An empty cart with a null `id` when there is none. |
-| `addLine(token, variantId, quantity, userId?): Cart` | Adds a quantity, limited to `available`, and makes the cart when there is none. `variantId` is a UUID. Throws `ValidationError` for a sold out or unknown variant. With a `userId` it writes to the user's cart and merges a signed-out cart the token names. |
+| `addLine(token, variantId, quantity, userId?): Cart` | Adds a quantity, limited to `available`, and makes the cart when there is none. `variantId` is a UUID. Throws `ValidationError` for a sold out or unknown variant. With a `userId` it writes to the user's cart and merges a signed-out cart the token names. A line in a cart holds no stock: two carts can each have the last unit until an order holds it. |
 | `setQuantity(token, variantId, quantity, userId?): Cart` | Sets a line's quantity, limited to `available`. 0 removes the line. |
 | `removeLine(token, variantId, userId?): Cart` | Removes a line. |
-| `claimCart(token, userId: string): Cart` | Gives the signed-out cart to the user who signed in. When the user has an open cart, the lines are merged into it and the signed-out cart is deleted. |
-| `markOrdered(cartId: string, at?: Date): void` | Marks a cart ordered. The next read for its token or user returns an empty cart. |
+| `claimCart(token, userId: string): Cart` | Gives the signed-out cart to the user who signed in. When the user has an open cart, the lines are merged into it and the signed-out cart is deleted. The package does not call it: the app calls it after its sign-in. |
+| `markOrdered(cartId: string, at?: Date): void` | Marks a cart ordered. The next read for its token or user returns an empty cart. The package does not call it: the app calls it when the cart's order is paid, and until then the cart stays open with its lines. |
 | `cartFacts(fromDay: string, toDay: string): CartFact[]` | `{ day, carts, ordered }` for each UTC day with a cart made on it. Asks `authorize` for `Read`. |
-| `seedCart(input: SeedCart): string` | Writes a cart made at `createdAt` with its lines, ordered at `orderedAt` when given. Returns its id. |
+| `seedCart(input: SeedCart): string` | Writes a cart of the past and returns its id. A `SeedCart` is `{ userId?: string \| null; createdAt: Date; orderedAt?: Date \| null; lines: { variantId: string; quantity: number }[] }`. |
 
-A `Cart` is `{ id, token, lines, subtotalCents, count, cookie }`, with a null
-`id` and `token` while the shopper has no cart. A `CartLine` is a
-`ResolvedLine` with `quantity`, `requestedQuantity` and `amountCents`.
-`quantity` is what the shopper asked for, limited to `available`. A line
-whose variant is sold out has `quantity` 0 and stays in `lines`, so a
-checkout leaves out the lines whose `quantity` is 0.
+```ts
+interface Cart {
+  id: string | null;      // null while the shopper has no cart
+  token: string | null;   // the signed token of the cookie, null with no cart
+  lines: CartLine[];
+  subtotalCents: number;  // the sum of the lines' amountCents
+  count: number;          // the sum of the lines' quantities
+  cookie?: string;        // the name of the cookie that holds the token
+}
 
-## Pages
+interface CartLine extends ResolvedLine {
+  quantity: number;           // what the shopper asked for, limited to available
+  requestedQuantity: number;  // what the shopper asked for
+  amountCents: number;        // unitPriceCents times quantity
+}
+```
 
-| Folder | Tag | Data type | Links type | `load` reads |
-|---|---|---|---|---|
-| `pages/cart` | `<Cart>` | `CartData` | `CartLinks` | The `Cookie` header and `currentUserId()` |
+A line whose variant is sold out has `quantity` 0 and stays in `lines`, so a
+checkout leaves out the lines whose `quantity` is 0. The package stores no
+price: `unitPriceCents` is what `resolveLines` returned when the cart was
+read. A cart has no shipping, tax or discount, and `subtotalCents` is the
+only amount.
 
-| Links type | Members |
-|---|---|
-| `CartLinks` | `checkout: string \| null`, `shop: string \| null` |
-| `CartDrawerLinks` | `cart: string \| null`, `checkout: string \| null`, `shop: string \| null` |
+## Hooks
 
-Each member is required, and `null` says that the app has no such page. A
-line's photo and title link to the `href` of its `ResolvedLine`, and show
-with no link when `href` is null.
+Every hook may return a promise, and the package waits for it.
+
+| Hook | Type | What it does |
+|---|---|---|
+| `authorize` | `(action: StoreCartAction) => boolean \| Promise<boolean>` | Returns `true` to allow the action. No hook, `false` and no return value refuse with `ForbiddenError`. An `AuthError` the hook throws is thrown on unchanged. |
+| `resolveLines` | `(variantIds: string[]) => ResolvedLine[] \| Promise<ResolvedLine[]>` | Returns one `ResolvedLine` for each variant the store still sells. The example under Integration sets every field of a `ResolvedLine`, and `href`, `photoUrl`, `photoWidth`, `photoHeight` and `compareAtCents` accept `null`. A variant left out is dropped from the cart that is returned. Reading a cart with lines throws when the app passed no hook. |
+| `currentUserId` | `() => string \| null \| Promise<string \| null>` | The signed-in user's id, or null. A signed-in shopper's cart belongs to the user id. With no hook every cart is a signed-out shopper's. |
 
 ## Events
 
@@ -337,6 +290,21 @@ function add(variantId: string, quantity: number): void {
 }
 ```
 
+## Pages
+
+| Folder | Tag | Data type | Links type | `load` reads |
+|---|---|---|---|---|
+| `pages/cart` | `<Cart>` | `CartData` | `CartLinks` | The `Cookie` header and `currentUserId()` |
+
+| Links type | Members |
+|---|---|
+| `CartLinks` | `checkout: string \| null`, `shop: string \| null` |
+| `CartDrawerLinks` | `cart: string \| null`, `checkout: string \| null`, `shop: string \| null` |
+
+Each member is required, and `null` says that the app has no such page. A
+line's photo and title link to the `href` of its `ResolvedLine`, and show
+with no link when `href` is null.
+
 ## Templates
 
 | Import | Tag | Attributes |
@@ -350,3 +318,51 @@ The button opens a sheet from the right with the lines, the subtotal, the
 Checkout link and a "View bag" link. The template `CartLine` and the type
 `CartLine` have one name, so a file that imports both renames the type:
 `import type { CartLine as Line }`.
+
+## Configuration
+
+`configure(opts?: StoreCartOptions, hooks?: StoreCartHooks): void`.
+
+| Option | Type | Default | What it sets |
+|---|---|---|---|
+| `secret` | `string` | `""` | The secret that signs the token. Signing throws while it is empty. |
+| `cookie` | `string` | `"cart"` | The name of the cookie that holds the token. |
+| `currency` | `string` | `"USD"` | The currency the cart page writes amounts in. |
+
+## Tokens
+
+A signed-out shopper's cart is found by a token in the cookie named by the
+`cookie` option. The token is the cart's id, a dot, and the HMAC-SHA256 of
+the id made with `secret`. The first add makes the cart, and the package's
+browser code writes the token to the cookie (`Path=/; Max-Age=2592000;
+SameSite=Lax`). A token with a wrong signature names no cart, and the
+shopper gets an empty cart. A cart that belongs to a user is read only when
+that user's id is passed, so a request with that token gets an empty cart
+after the user signs out.
+
+## Permissions
+
+| `StoreCartAction` | Guards |
+|---|---|
+| `Shop` | The cart page's `load`, `cartOf`, and the `@rpc` functions `cartRead`, `cartAdd`, `cartSetQuantity`, `cartRemove`, `cartCookie`. |
+| `Read` | `cartFacts`. |
+
+## Tables
+
+Schema `storeCart`, one migration.
+
+| Table | Columns |
+|---|---|
+| `carts` | `id`, `createdAt`, `updatedAt`, `userId` (the app's user id, null for a signed-out shopper, no foreign key), `status`, `orderedAt` |
+| `lines` | `id`, `createdAt`, `updatedAt`, `cartId` (foreign key, deleted with its cart), `variantId` (a UUID, the id of a variant of another package, no foreign key), `quantity` |
+
+The database refuses a quantity below 1, a variant twice in one cart, a
+second open cart for one user, an ordered cart with no `orderedAt`, an
+`orderedAt` before `createdAt`, any change to the lines of an ordered cart,
+and an ordered cart that is opened again or moved to another user.
+
+## Enums
+
+| Postgres type | TypeScript enum | Values |
+|---|---|---|
+| `storeCart.cartStatus` | `CartStatus` | `open`, `ordered` |
