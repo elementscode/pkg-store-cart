@@ -173,11 +173,30 @@ function availableOf(variantId: string): number | null {
 }
 
 /*
+ * Locks a cart's row until the database transaction ends. The trigger on
+ * storeCart.lines takes this lock for every line it writes: before the
+ * line's row for a new line, and after it for a change to a line. A
+ * function that changes lines takes it here first, so every writer of a
+ * cart locks the cart and then its lines. In the two orders, adding a
+ * variant and setting its quantity at once would each wait for the other.
+ */
+function lockCart(cartId: string): void {
+  db.query`
+    select id
+    from storeCart.carts
+    where id = ${cartId}
+    for update
+  `;
+}
+
+/*
  * Moves the lines of one open cart into another and deletes the first.
  * Quantities of the same variant are added, then limited to what is
  * available.
  */
 function mergeInto(fromId: string, intoId: string): void {
+  lockCart(intoId);
+
   db.query`
     insert into storeCart.lines (
       cartId,
@@ -356,13 +375,17 @@ export function setQuantity(
   const available = availableOf(variantId);
 
   if (available !== null && available >= 1) {
-    db.query`
-      update storeCart.lines
-      set quantity = ${Math.min(quantity, available)}
-      where
-        cartId = ${cart.id}
-        and variantId = ${variantId}
-    `;
+    db.tx(() => {
+      lockCart(cart.id);
+
+      db.query`
+        update storeCart.lines
+        set quantity = ${Math.min(quantity, available)}
+        where
+          cartId = ${cart.id}
+          and variantId = ${variantId}
+      `;
+    });
   }
 
   return shownCart(cart.id);
