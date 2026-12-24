@@ -65,11 +65,11 @@ test("tokens", () => {
   });
 
   test("tokenOf reads the cookie the app named", () => {
-    setUp({}, { cookie: "bag", secret: SECRET });
+    setUp({}, { cookie: "basket", secret: SECRET });
 
     const token = signToken(CART);
 
-    equal(tokenOf(request(`bag=${token}`)), token);
+    equal(tokenOf(request(`basket=${token}`)), token);
     equal(tokenOf(request(`cart=${token}`)), null);
   });
 });

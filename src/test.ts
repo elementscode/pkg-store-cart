@@ -15,7 +15,7 @@ import { cartIdOf, signToken } from "./tokens";
 
 test("cart", () => {
   test("a shopper with no cart reads an empty one", () => {
-    setUp({}, { cookie: "bag" });
+    setUp({}, { cookie: "basket" });
 
     const cart = readCart(null);
 
@@ -24,7 +24,7 @@ test("cart", () => {
     equal(cart.lines, []);
     equal(cart.subtotalCents, 0);
     equal(cart.count, 0);
-    equal(cart.cookie, "bag");
+    equal(cart.cookie, "basket");
   });
 
   test("the first add makes the cart and returns its signed token", () => {

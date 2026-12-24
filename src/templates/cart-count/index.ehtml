@@ -12,7 +12,7 @@ function start(cart: Cart, state: CountState): void {
 }
 
 function countLabel(cart: Cart): string {
-  return `${itemCount(cart.count)} in your bag`;
+  return `${itemCount(cart.count)} in your cart`;
 }
 
 <CartCount (

@@ -88,7 +88,7 @@
     color: var(--ink);
   }
 
-  /* The empty bag: a short statement and one way on, with room around it. */
+  /* The empty cart: a short statement and one way on, with room around it. */
   .store-cart-page-empty {
     display: flex;
     flex-direction: column;

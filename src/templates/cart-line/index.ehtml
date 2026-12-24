@@ -144,7 +144,7 @@ function quantityLabel(line: Line): string {
 }
 
 function removeLabel(line: Line): string {
-  return `Remove ${line.title} from your bag`;
+  return `Remove ${line.title} from your cart`;
 }
 
 <CartLine (

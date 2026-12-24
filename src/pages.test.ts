@@ -19,7 +19,7 @@ function has(page: string, text: string): void {
 }
 
 /* Links with addresses no package file holds. */
-const LINKS = { cart: "/t-bag", checkout: "/t-pay", shop: "/t-shop" };
+const LINKS = { cart: "/t-cart", checkout: "/t-pay", shop: "/t-shop" };
 
 /* Every address a page links to or loads a picture from. */
 function addresses(page: string): string[] {
@@ -45,7 +45,7 @@ test("pages", () => {
     const cart = filled();
     const data = load(request(`cart=${cart.token}`), RESPONSE);
 
-    equal(data.title, "Your Bag");
+    equal(data.title, "Your Cart");
     equal(data.currency, "EUR");
     equal(data.cart.id, cart.id);
     equal(data.cart.count, 3);
@@ -79,7 +79,7 @@ test("pages", () => {
     const cart = filled();
     const page = new Cart({ data: load(request(`cart=${cart.token}`), RESPONSE), links: LINKS }).toHtml();
 
-    has(page, "Your Bag");
+    has(page, "Your Cart");
     has(page, "3 items");
     has(page, "Dutch Oven");
     has(page, "5.5 qt / Moss");
@@ -92,7 +92,7 @@ test("pages", () => {
     has(page, "href='/t-shop'");
     has(page, "href='/products/dutch-oven'");
     has(page, "Remove");
-    hasNot(page, "Your bag is empty.");
+    hasNot(page, "Your cart is empty.");
     equal(plain(page).split("Checkout</").length - 1, 1);
   });
 
@@ -101,7 +101,7 @@ test("pages", () => {
 
     const oven = variant({ href: "/t-item/oven", photoUrl: "/t-img/oven" });
     const cart = addLine(null, oven, 1);
-    const given = ["/t-bag", "/t-pay", "/t-shop", "/t-item/oven", "/t-img/oven"];
+    const given = ["/t-cart", "/t-pay", "/t-shop", "/t-item/oven", "/t-img/oven"];
     const page = new Cart({ data: load(request(`cart=${cart.token}`), RESPONSE), links: LINKS }).toHtml();
     const drawer = new CartDrawer({ cart, links: LINKS }).toHtml();
 
@@ -137,7 +137,7 @@ test("pages", () => {
 
     const page = new Cart({ data: load(request(""), RESPONSE), links: LINKS }).toHtml();
 
-    has(page, "Your bag is empty.");
+    has(page, "Your cart is empty.");
     has(page, "0 items");
     has(page, "href='/t-shop'");
     equal(addresses(page), ["/t-shop"]);
@@ -170,7 +170,7 @@ test("pages", () => {
     hasNot(withShop, "Checkout</");
   });
 
-  test("an empty cart page with no shop link says the bag is empty and has no link", () => {
+  test("an empty cart page with no shop link says the cart is empty and has no link", () => {
     setUp();
 
     const page = new Cart({
@@ -178,7 +178,7 @@ test("pages", () => {
       links: { checkout: null, shop: null },
     }).toHtml();
 
-    has(page, "Your bag is empty.");
+    has(page, "Your cart is empty.");
     hasNot(page, "Continue shopping");
     equal(addresses(page), []);
   });
@@ -202,7 +202,7 @@ test("pages", () => {
     const cart = filled();
     const page = new CartDrawer({ cart, links: { cart: null, checkout: null, shop: null } }).toHtml();
 
-    has(page, "Open your bag, 3 items");
+    has(page, "Open your cart, 3 items");
     equal(addresses(page), []);
   });
 
@@ -240,9 +240,9 @@ test("pages", () => {
     const cart = filled();
     const page = new CartDrawer({ cart, links: LINKS }).toHtml();
 
-    has(page, "Open your bag, 3 items");
+    has(page, "Open your cart, 3 items");
     has(page, ">3</span>");
-    has(page, "store-cart-bag");
+    has(page, "store-cart-button");
   });
 
   test("the drawer of an empty cart shows a count of 0", () => {
@@ -250,7 +250,7 @@ test("pages", () => {
 
     const page = new CartDrawer({ cart: emptyCart(), links: LINKS }).toHtml();
 
-    has(page, "Open your bag, 0 items");
+    has(page, "Open your cart, 0 items");
     has(page, ">0</span>");
   });
 
@@ -260,10 +260,10 @@ test("pages", () => {
     const page = new CartCount({ cart: filled() }).toHtml();
 
     has(page, ">3</span>");
-    has(page, "3 items in your bag");
+    has(page, "3 items in your cart");
 
     const one = new CartCount({ cart: { ...emptyCart(), count: 1 } }).toHtml();
 
-    has(one, "1 item in your bag");
+    has(one, "1 item in your cart");
   });
 });

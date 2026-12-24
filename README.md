@@ -1,7 +1,7 @@
 # @elements/store-cart
 
 A shopper's cart for a store: carts for signed-in and signed-out shoppers,
-a cart page, and a drawer with the bag button for the site header. The
+a cart page, and a drawer with the cart button for the site header. The
 package stores a variant id and a quantity for each line. The app's
 `resolveLines` hook returns each variant's title, price, photo and available
 quantity. The package calls the hook every time it reads a cart, so a line
@@ -95,11 +95,11 @@ goes back to, such as the catalog's `collection` or `search` page. With
 
 | Path | Label | Icon |
 |---|---|---|
-| `/cart` | Your Bag | `shopping-bag` |
+| `/cart` | Your Cart | `shopping-bag` |
 
 An app that places `<CartDrawer>` adds no menu entry for the cart. The
-drawer's bag button shows the count of items and opens the drawer, and the
-drawer's "View bag" link goes to `/cart`.
+drawer's cart button shows the count of items and opens the drawer, and the
+drawer's "View cart" link goes to `/cart`.
 
 ### Hooks
 
@@ -313,9 +313,9 @@ with no link when `href` is null.
 | `@elements/store-cart/templates/cart-line` | `<CartLine>` | `line: CartLine`, `currency = "USD"`, `size: "sm" \| "md" = "md"` |
 | `@elements/store-cart/templates/cart-count` | `<CartCount>` | `cart: Cart` |
 
-`<CartDrawer>` renders the bag button with the count where it is written.
+`<CartDrawer>` renders the cart button with the count where it is written.
 The button opens a sheet from the right with the lines, the subtotal, the
-Checkout link and a "View bag" link. The template `CartLine` and the type
+Checkout link and a "View cart" link. The template `CartLine` and the type
 `CartLine` have one name, so a file that imports both renames the type:
 `import type { CartLine as Line }`.
 

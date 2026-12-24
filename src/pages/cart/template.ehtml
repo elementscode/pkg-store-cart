@@ -16,7 +16,7 @@ function start(data: CartData, state: PageState): void {
 
 /**
  * The cart page: each line with its quantity and its amount, the subtotal
- * and the Checkout button, or a line that says the bag is empty. data is
+ * and the Checkout button, or a line that says the cart is empty. data is
  * what load() returns, and links is where the app routes the checkout page
  * and the shop. A link that is null is not drawn.
  */
@@ -65,8 +65,8 @@ function start(data: CartData, state: PageState): void {
     </div>
 
     <div class="store-cart-page-empty" e:else>
-      <h2>Your bag is empty.</h2>
-      <p>Items you add to your bag are kept here for 30 days.</p>
+      <h2>Your cart is empty.</h2>
+      <p>Items you add to your cart are kept here for 30 days.</p>
       <ButtonLink
         e:if={links.shop !== null}
         href={links.shop ?? ""}

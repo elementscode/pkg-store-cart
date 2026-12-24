@@ -60,20 +60,20 @@ function start(cart: Cart, state: DrawerState): void {
   };
 }
 
-function bagLabel(cart: Cart): string {
-  return `Open your bag, ${itemCount(cart.count)}`;
+function cartLabel(cart: Cart): string {
+  return `Open your cart, ${itemCount(cart.count)}`;
 }
 
 function title(cart: Cart): string {
   if (cart.count === 0) {
-    return "Your Bag";
+    return "Your Cart";
   }
 
-  return `Your Bag (${cart.count})`;
+  return `Your Cart (${cart.count})`;
 }
 
 /**
- * The bag button of a store's header, with the count on it, and the drawer
+ * The cart button of a store's header, with the count on it, and the drawer
  * it opens: the lines, the subtotal, the Checkout button and a link to the
  * cart page. links is where the app routes the cart page, the checkout
  * page and the shop. A link that is null is not drawn.
@@ -97,8 +97,8 @@ function title(cart: Cart): string {
     <Button
       slot="trigger"
       variant="ghost"
-      class="store-cart-bag"
-      aria-label={bagLabel(cart)}
+      class="store-cart-button"
+      aria-label={cartLabel(cart)}
     >
       <Icon name="shopping-bag" size={20} />
       <CartCount {cart} />
@@ -118,7 +118,7 @@ function title(cart: Cart): string {
       </ul>
 
       <div class="store-cart-drawer-empty" e:else onclick={(event: Event) => onLinkClick(state, event)}>
-        <p>Your bag is empty.</p>
+        <p>Your cart is empty.</p>
         <ButtonLink
           e:if={links.shop !== null}
           href={links.shop ?? ""}
@@ -146,7 +146,7 @@ function title(cart: Cart): string {
           class="store-cart-drawer-view"
           e:if={links.cart !== null}
           href={links.cart ?? ""}
-        >View bag</a>
+        >View cart</a>
       </div>
     </SheetFooter>
   </Sheet>

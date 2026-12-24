@@ -176,7 +176,7 @@ export function changeError(err: unknown): string {
     return err.message;
   }
 
-  return "The bag could not be changed. Try again.";
+  return "The cart could not be changed. Try again.";
 }
 
 /** A cart with nothing in it and no row. */

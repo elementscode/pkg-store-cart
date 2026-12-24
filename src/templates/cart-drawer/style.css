@@ -1,8 +1,8 @@
 @layer reset, tokens, base, components, templates, utilities, overrides;
 
 @layer templates {
-  /* The header button: the bag and the number of items beside it. */
-  .store-cart-bag {
+  /* The header button: the cart and the number of items beside it. */
+  .store-cart-button {
     gap: var(--space-2);
   }
 
