@@ -201,8 +201,8 @@ function onAdd(event: CustomEvent<AddDetail>): void {
 The route is `app.route("/products/:handle", product)`.
 
 `@elements/store-orders` connects through its `cartLines`, `cartToken` and
-`cartLinesOfToken` hooks. Its README shows the three functions and the route
-that marks a paid order's cart ordered. The optional hook is
+`cartLinesOfToken` hooks. Its README shows the three functions and the
+`onPaid` hook that marks a paid order's cart ordered. The optional hook is
 `currentUserId`: see Hooks. `elements scaffold show store` describes an app
 with `@elements/store-cart`.
 
