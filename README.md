@@ -34,18 +34,35 @@ random value, or the build fails. The other keys have defaults: see Configuratio
 
 ```ts setup/packages.ts
 import config from "#config";
+import * as auth from "@elements/auth";
 import * as storeCart from "@elements/store-cart";
+import { StoreCartAction } from "@elements/store-cart/models";
 import { resolveLines } from "#app/shared/cart-lines";
 
 storeCart.configure(config.storeCart, {
-  authorize: () => true,
+  authorize: (action) => {
+    switch (action) {
+      case StoreCartAction.Shop:
+        return true;
+
+      case StoreCartAction.Read:
+        auth.requireRoles(["staff"]);
+
+        return true;
+
+      default:
+        return false;
+    }
+  },
   resolveLines,
 });
 ```
 
-`authorize` and `resolveLines`, which is under Hooks, are required. An app
-with sign-in keeps `StoreCartAction.Shop` open to signed-out shoppers:
-`(action) => action === StoreCartAction.Shop || session.isLoggedIn()`.
+`authorize` and `resolveLines`, which is under Hooks, are required. `Shop`
+is a shopper's own cart, which this hook opens to a shopper with no
+account. `Read` is `cartFacts`, which needs a user who holds the `staff`
+role, and the package refuses it for a person who is not signed in before
+it asks the hook.
 
 ### Routes
 
