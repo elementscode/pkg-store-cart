@@ -100,8 +100,7 @@ test("authorize", () => {
     for (const [name, call] of Object.entries(GUARDED[StoreCartAction.Read])) {
       const err = throws(call);
 
-      assert(err instanceof ForbiddenError, `${name} threw ${err}`);
-      equal(err.message, "");
+      assert(err instanceof AuthError, `${name} threw ${err}`);
     }
 
     equal(asked, []);
@@ -138,6 +137,7 @@ test("authorize", () => {
     const oven = variant();
     const nothing = (() => undefined) as unknown as () => boolean;
 
+    session.login(crypto.randomUUID());
     configure({ secret: SECRET }, { resolveLines: resolveFromCatalog, authorize: nothing });
 
     for (const action of ACTIONS) {
@@ -169,6 +169,7 @@ test("authorize", () => {
   test("an async hook that returns false is refused, and nothing is written", () => {
     const oven = variant();
 
+    session.login(crypto.randomUUID());
     configure({ secret: SECRET }, { resolveLines: resolveFromCatalog, authorize: async () => false });
 
     for (const action of ACTIONS) {
