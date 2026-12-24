@@ -17,12 +17,16 @@ elements install @elements/store-cart
 
 ```jsoc config.jsoc
 storeCart: {
-  secret: env("CART_SECRET", "development-cart-secret"),
+  secret: env!("CART_SECRET"),
 },
 ```
 
-`secret` signs the cart's token. Production sets `CART_SECRET` to a long
-random string. The other keys have defaults: see Configuration.
+```text config/env/development.env
+CART_SECRET=development-only-cart-secret
+```
+
+`secret` signs the cart's token. A deploy must set `CART_SECRET`, to a long
+random value, or the build fails. The other keys have defaults: see Configuration.
 
 ### Setup
 
