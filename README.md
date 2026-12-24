@@ -60,6 +60,7 @@ export default function route(req: Request, res: Response) {
 ```
 
 ```ehtml app/pages/cart/template.ehtml
+import "#app/shared/styles/page.css";
 import type { CartData } from "@elements/store-cart/pages/cart";
 import { Cart } from "@elements/store-cart/pages/cart/template";
 
@@ -140,6 +141,7 @@ export default function route(req: Request, res: Response) {
 ```
 
 ```ehtml app/pages/product/template.ehtml
+import "#app/shared/styles/page.css";
 import type { Cart } from "@elements/store-cart/models";
 import { CartDrawer } from "@elements/store-cart/templates/cart-drawer";
 import type { AddDetail } from "@elements/store-catalog/models";
