@@ -150,8 +150,8 @@ export function resolveLines(variantIds: string[]): ResolvedLine[] {
 set `available` to the most of one variant a cart may hold, such as 100.
 With no catalog package, return the same fields from the app's own products.
 
-The catalog's product page dispatches `store-catalog:add`. This wrapper of
-the product page places the drawer and sends the event on as
+The catalog's product page dispatches `store-catalog:add`. This page of the app shows
+the product page, places the drawer and sends the event on as
 `store-cart:add`, and the drawer adds the line to the cart:
 
 ```ts app/pages/product/index.ts
@@ -213,7 +213,7 @@ Server functions of `@elements/store-cart`. `token` is `string | null`, and
 
 | Function | What it does | Access |
 |---|---|---|
-| `cartOf(req: Request): Cart` | Reads the cart of the request's cookie and of `currentUserId()`. A wrapper page calls it for the drawer. | checks access itself |
+| `cartOf(req: Request): Cart` | Reads the cart of the request's cookie and of `currentUserId()`. A page of the app that shows the product page calls it for the drawer. | checks access itself |
 | `tokenOf(req)`, `signToken(cartId)`, `cartIdOf(token)` | The verified token in a request's cookie, the token of a cart id, and the cart id of a token, or null when the signature is wrong. | reads no stored data |
 | `readCart(token, userId?): Cart` | The user's open cart, or else the token's. An empty cart with a null `id` when there is none. | the caller authorizes |
 | `addLine(token, variantId, quantity, userId?): Cart` | Adds a quantity, limited to `available`, and makes the cart when there is none. Throws `ValidationError` for a sold out or unknown variant. With a `userId` it writes to the user's cart and merges a signed-out cart the token names. A line in a cart holds no stock. | the caller authorizes |
