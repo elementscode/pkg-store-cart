@@ -230,7 +230,7 @@ Server functions of `@elements/store-cart`. `token` is `string | null`, and
 | `removeLine(token, variantId, userId?): Cart` | Removes a line. |
 | `claimCart(token, userId: string): Cart` | Gives the signed-out cart to the user who signed in. When the user has an open cart, the lines are merged into it and the signed-out cart is deleted. The package does not call it: the app calls it after its sign-in. |
 | `markOrdered(cartId: string, at?: Date): void` | Marks a cart ordered. The next read for its token or user returns an empty cart. The package does not call it: the app calls it when the cart's order is paid, and until then the cart stays open with its lines. |
-| `cartFacts(fromDay: string, toDay: string): CartFact[]` | `{ day, carts, ordered }` for each UTC day with a cart made on it. Asks `authorize` for `Read`. |
+| `cartFacts(fromDay: string, toDay: string): CartFact[]` | `{ day, carts, ordered }` for each day with a cart made on it. A day is a calendar day on the app server's clock. Asks `authorize` for `Read`. |
 | `seedCart(input: SeedCart): string` | Writes a cart of the past and returns its id. A `SeedCart` is `{ userId?: string \| null; createdAt: Date; orderedAt?: Date \| null; lines: { variantId: string; quantity: number }[] }`. |
 
 ```ts

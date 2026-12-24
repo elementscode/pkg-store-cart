@@ -134,7 +134,7 @@ export interface SeedCart {
 
 /** The carts made on one day, and how many of them were ordered. */
 export interface CartFact {
-  /** The UTC day the carts were made, such as "2026-12-01". */
+  /** The day the carts were made on the app server's clock, such as "2026-12-01". */
   day: string;
   carts: number;
   ordered: number;

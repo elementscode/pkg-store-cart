@@ -389,7 +389,7 @@ test("cart", () => {
     setUp();
 
     const oven = variant();
-    const createdAt = new Date("2001-05-06T09:30:00Z");
+    const createdAt = new Date(2001, 4, 6, 9, 30);
     const before = cartFacts("2001-05-06", "2001-05-06")[0] ?? { carts: 0, ordered: 0 };
     const id = seedCart({ createdAt, lines: [{ variantId: oven, quantity: 3 }] });
 
@@ -443,18 +443,22 @@ test("cart", () => {
     const oven = variant();
     const lines = [{ variantId: oven, quantity: 1 }];
 
-    seedCart({ createdAt: new Date("2001-03-04T00:00:00Z"), lines });
+    // A day is a calendar day on the server's clock, so each time is
+    // written on that clock: the first cart is made as March 4 starts
+    // there, the second a minute before it ends, and the last as March 7
+    // starts, which is outside the days asked for.
+    seedCart({ createdAt: new Date(2001, 2, 4, 0, 0), lines });
     seedCart({
-      createdAt: new Date("2001-03-04T23:59:00Z"),
-      orderedAt: new Date("2001-03-05T00:10:00Z"),
+      createdAt: new Date(2001, 2, 4, 23, 59),
+      orderedAt: new Date(2001, 2, 5, 0, 10),
       lines,
     });
     seedCart({
-      createdAt: new Date("2001-03-06T12:00:00Z"),
-      orderedAt: new Date("2001-03-06T12:30:00Z"),
+      createdAt: new Date(2001, 2, 6, 12, 0),
+      orderedAt: new Date(2001, 2, 6, 12, 30),
       lines,
     });
-    seedCart({ createdAt: new Date("2001-03-07T00:00:00Z"), lines });
+    seedCart({ createdAt: new Date(2001, 2, 7, 0, 0), lines });
 
     equal(cartFacts("2001-03-04", "2001-03-06"), [
       { day: "2001-03-04", carts: 2, ordered: 1 },

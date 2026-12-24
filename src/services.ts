@@ -474,11 +474,20 @@ export function markOrdered(cartId: string, at?: Date): void {
   `;
 }
 
+/*
+ * The time zone of the app server's clock, such as "America/Los_Angeles".
+ * The day of a cart is its calendar day there, which is the day the app
+ * calls today, and not the UTC day.
+ */
+function serverZone(): string {
+  return Intl.DateTimeFormat().resolvedOptions().timeZone;
+}
+
 /**
- * The carts made on each UTC day from fromDay to toDay, both included, and
- * how many of them were ordered since. A day with no cart has no row. Days
- * are written as "2026-12-01". It asks the authorize hook for
- * `StoreCartAction.Read`.
+ * The carts made on each day from fromDay to toDay, both included, and how
+ * many of them were ordered since. A day is a calendar day on the app
+ * server's clock, written as "2026-12-01", and a day with no cart has no
+ * row. It asks the authorize hook for `StoreCartAction.Read`.
  *
  * @server
  */
@@ -487,16 +496,17 @@ export function cartFacts(fromDay: string, toDay: string): CartFact[] {
 
   const from = checkDay(fromDay, "fromDay");
   const to = checkDay(toDay, "toDay");
+  const zone = serverZone();
 
   return db.query<CartFact>`
     select
-      to_char(createdAt at time zone 'UTC', 'YYYY-MM-DD') as day,
+      to_char(createdAt at time zone ${zone}, 'YYYY-MM-DD') as day,
       count(*)::integer as carts,
       (count(*) filter (where status = 'ordered'))::integer as ordered
     from storeCart.carts
     where
-      createdAt >= ${from}::date::timestamp at time zone 'UTC'
-      and createdAt < (${to}::date + 1)::timestamp at time zone 'UTC'
+      createdAt >= ${from}::date::timestamp at time zone ${zone}
+      and createdAt < (${to}::date + 1)::timestamp at time zone ${zone}
     group by 1
     order by 1
   `.all();
