@@ -9,7 +9,11 @@ export enum StoreCartAction {
   Read,
 }
 
-/** Whether a cart can still change. The values are the labels of storeCart.cartStatus. */
+/**
+ * Whether a cart can still change. The values are the ones the check
+ * constraint cartsStatusCheck allows in storeCart.carts.status, and a test
+ * compares the two lists.
+ */
 export enum CartStatus {
   /** The shopper can still change it. */
   Open = "open",

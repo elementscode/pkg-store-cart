@@ -11,16 +11,6 @@
 
 create schema if not exists storeCart;
 
--- open is a cart the shopper can still change. ordered is a cart an order
--- was placed from. It is kept so carts can be counted against orders.
-do $$
-begin
-  create type storeCart.cartStatus as enum ('open', 'ordered');
-exception
-  when duplicate_object then null;
-end;
-$$;
-
 create or replace function storeCart.touchUpdatedAt()
 returns trigger
 language plpgsql
@@ -41,7 +31,14 @@ create table if not exists storeCart.carts (
   -- holds the cart's signed token. No foreign key, because the user is a
   -- row of another package.
   userId uuid,
-  status storeCart.cartStatus not null default 'open',
+
+  -- open is a cart the shopper can still change. ordered is a cart an order
+  -- was placed from. It is kept so carts can be counted against orders. The
+  -- list is the values of CartStatus in src/models.ts.
+  status text not null default 'open' constraint cartsStatusCheck check (
+    status in ('open', 'ordered')
+  ),
+
   orderedAt timestamptz,
 
   -- An ordered cart says when, and an open cart has no such time.
@@ -120,7 +117,7 @@ returns trigger
 language plpgsql
 as $$
 declare
-  cartStatus storeCart.cartStatus;
+  cartStatus text;
 begin
   select status
   into cartStatus

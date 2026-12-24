@@ -51,7 +51,67 @@ function refused(call: () => unknown, reason: string): void {
   assert(err.message.toLowerCase().includes(reason.toLowerCase()), `expected "${reason}", got ${err}`);
 }
 
+/*
+ * Each column that holds one of a list of values: the column, its check
+ * constraint under the name Postgres stores, which is the migration's name
+ * in snake_case, and the TypeScript enum that is the list.
+ */
+const VALUE_COLUMNS = [
+  {
+    column: "storeCart.carts.status",
+    constraint: "carts_status_check",
+    values: Object.values(CartStatus) as string[],
+  },
+];
+
+/*
+ * The values each check constraint of the package's tables allows, by the
+ * constraint's stored name, in the order the migration lists them. The
+ * tables are named in the query, because Elements converts a name written
+ * in the SQL and passes a ${} value as it is.
+ */
+function allowedValues(): Record<string, string[]> {
+  const rows = db.query<{ name: string; definition: string }>`
+    select
+      held.conname as name,
+      pg_get_constraintdef(held.oid) as definition
+    from pg_constraint as held
+    where
+      held.contype = 'c'
+      and held.conrelid in (
+        'storeCart.carts'::regclass
+      )
+  `.all();
+
+  const allowed: Record<string, string[]> = {};
+
+  for (const row of rows) {
+    allowed[row.name] = [...row.definition.matchAll(/'((?:[^']|'')*)'::text/g)].map((found) => found[1]);
+  }
+
+  return allowed;
+}
+
 test("schema", () => {
+  test("each check constraint allows exactly the values of its TypeScript enum", () => {
+    const constraints = allowedValues();
+
+    for (const each of VALUE_COLUMNS) {
+      const allowed = constraints[each.constraint] ?? [];
+      const where = `${each.column} (${each.constraint})`;
+
+      for (const value of each.values) {
+        equal(allowed.includes(value), true, `${where} does not allow "${value}", a value of the enum`);
+      }
+
+      for (const value of allowed) {
+        equal(each.values.includes(value), true, `${where} allows "${value}", which the enum does not have`);
+      }
+
+      equal(allowed, each.values, `${where} lists its values in another order than the enum`);
+    }
+  });
+
   test("every cart status is stored and read back as written", () => {
     for (const status of CART_STATUSES) {
       const orderedAt = status === CartStatus.Ordered ? new Date(Date.now() + 1000) : null;
@@ -61,7 +121,7 @@ test("schema", () => {
           status,
           orderedAt
         ) values (
-          ${status}::storeCart.cartStatus,
+          ${status},
           ${orderedAt}
         )
         returning status
@@ -71,14 +131,14 @@ test("schema", () => {
     }
   });
 
-  test("a status that is not a label of the enum is refused", () => {
+  test("a status outside the list is refused", () => {
     refused(() => db.query`
       insert into storeCart.carts (
         status
       ) values (
         'abandoned'
       )
-    `, "cart_status");
+    `, "carts_status_check");
   });
 
   test("an ordered cart says when, and an open cart has no such time", () => {

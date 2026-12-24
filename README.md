@@ -297,6 +297,6 @@ Schema `storeCart`.
 The database refuses a quantity below 1, a variant twice in one cart, a
 second open cart for one user, and any change to an ordered cart.
 
-## Enums
+## Values
 
-`CartStatus`, the Postgres type `storeCart.cartStatus`: `open`, `ordered`.
+`CartStatus`, the values of the column `carts.status`: `open`, `ordered`.
