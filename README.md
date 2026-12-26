@@ -1,3 +1,5 @@
+![The cart page of a cookware store: three products with their photos, options, quantities and prices, the subtotal and a Checkout button.](.github/store-cart.png)
+
 # @elements/store-cart
 
 A shopper's cart for a store: carts for signed-in and signed-out shoppers,
@@ -5,7 +7,13 @@ a cart page, and a drawer with the cart button for the site header. The
 package stores a variant id and a quantity for each line, and the app's
 `resolveLines` hook returns each variant's title, price, photo and stock.
 
-Its page: https://elements.dev/packages/@elements/store-cart
+Install [Elements](https://elements.dev), then add this package to your app:
+
+```bash Terminal
+elements install @elements/store-cart
+```
+
+Or tell your agent to add `@elements/store-cart` to your app.
 
 ## Integration
 
